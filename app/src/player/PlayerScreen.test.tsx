@@ -2828,6 +2828,91 @@ describe('isolating the video from the keyboard', () => {
   })
 })
 
+/* #128. Escape undoes a mistimed enter: the whole clip framed again and enter
+   armed for A, so the loop starts again from A without reaching for the
+   slider. In zen mode it only leaves it, as it always has. */
+describe('starting the loop again with escape', () => {
+  const hint = () => screen.getByRole('note', { name: 'Keyboard shortcuts' })
+
+  it('frames the whole clip again, with enter armed for A', () => {
+    const clip = aReadyClip({ seconds: 12 })
+    clip.currentTime = 2
+    press('Enter')
+    clip.currentTime = 5
+    press('Enter')
+
+    press('Escape')
+
+    expect(boundary('Loop start')).toHaveAttribute('aria-valuenow', '0')
+    expect(boundary('Loop end')).toHaveAttribute('aria-valuenow', '12')
+    expect(hint()).toHaveTextContent(/enter\s+sets\s+A/i)
+  })
+
+  it('lets go of a loop half set', () => {
+    const clip = aReadyClip({ seconds: 12 })
+    clip.currentTime = 6
+    press('Enter')
+
+    press('Escape')
+
+    expect(boundary('Loop start')).toHaveAttribute('aria-valuenow', '0')
+    expect(hint()).toHaveTextContent(/enter\s+sets\s+A/i)
+  })
+
+  /* Left open, the next save would write the whole clip over it */
+  it('lets go of the saved loop that was open, so the next save is a new one', async () => {
+    aReadyClip({ seconds: 24, ...withSections(theOpening) })
+    await userEvent.click(savedLoop('the opening'))
+    expect(updateControl()).toBeInTheDocument()
+
+    press('Escape')
+
+    expect(saveControl()).toBeInTheDocument()
+  })
+
+  it('leaves the playhead where it is', () => {
+    const clip = aReadyClip({ seconds: 12 })
+    clip.currentTime = 2
+    press('Enter')
+    clip.currentTime = 5
+
+    press('Escape')
+
+    expect(clip.currentTime).toBe(5)
+  })
+
+  it('only leaves zen mode when the clip is isolated, and keeps the loop', () => {
+    const clip = aReadyClip({ seconds: 12 })
+    clip.currentTime = 2
+    press('Enter')
+    clip.currentTime = 5
+    press('Enter')
+    press('KeyF')
+
+    press('Escape')
+
+    expect(
+      screen.queryByRole('button', { name: 'Leave the isolated view' }),
+    ).not.toBeInTheDocument()
+    expect(boundary('Loop start')).toHaveAttribute('aria-valuenow', '2')
+    expect(boundary('Loop end')).toHaveAttribute('aria-valuenow', '5')
+  })
+
+  it('starts the Loop Finder\'s count again', () => {
+    aWindow({ wide: true })
+    const clip = aReadyClip({ seconds: 12 })
+    fireEvent.click(screen.getByRole('button', { name: 'Loop Finder' }))
+    clip.currentTime = 2
+    press('Enter')
+
+    press('Escape')
+
+    expect(document.querySelectorAll('.loop-mark')).toHaveLength(0)
+    expect(boundary('Loop start')).toHaveAttribute('aria-valuenow', '0')
+    expect(screen.getByRole('group', { name: 'Loop Finder' })).toBeInTheDocument()
+  })
+})
+
 /* BR-05 and UC-01 alternate flow *a. Every shortcut here is a key a text field
    has a use for, so a caret in a text field turns each of them into
    something the dancer meant to type — otherwise a loop could not be named

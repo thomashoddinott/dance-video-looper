@@ -48,7 +48,7 @@ describe('the key map', () => {
     expect(rows('Play')).toEqual([
       ['space', 'plays and pauses'],
       ['f', 'zen mode'],
-      ['esc', 'leaves zen mode'],
+      ['esc', 'leaves zen mode, or starts the loop again from A'],
     ])
   })
 

@@ -1119,6 +1119,34 @@ function OpenedClip({
   /* Reached by the key handler through a ref, for `saveLoop`'s reason */
   const finderEnterRef = useRef(finderEnter)
 
+  /* #128. Escape leaves zen mode when the clip is isolated, as it always has.
+     Otherwise it undoes a mistimed enter: the loop starts again from A, with
+     the whole clip framed and enter armed for A, and the open loop and the
+     ticked ones let go, so the next save is a new loop rather than the whole
+     clip written over one. The playhead stays where it is, so the clip can be
+     marked again as it plays. While the Loop Finder counts, its count starts
+     again; once it has its bars, there is no loop of A and B to undo. */
+  const escape = () => {
+    if (zen) {
+      setZen(false)
+      return
+    }
+
+    if (finder !== null) {
+      if (finder.count === null) countAfresh()
+      return
+    }
+
+    setPlayback((held) =>
+      held.kind === 'ready' ? { ...held, loop: wholeClip(held.duration) } : held,
+    )
+    setNextPoint('a')
+    setEditingId(null)
+    setChain([])
+  }
+
+  const escapeRef = useRef(escape)
+
   /* The 8 count found, cut into bars from its first 1, and the bars as the
      loops they would be saved as. */
   const bars =
@@ -1302,6 +1330,7 @@ function OpenedClip({
     scrubRef.current = scrub
     playOrPauseRef.current = playOrPause
     finderEnterRef.current = finderEnter
+    escapeRef.current = escape
     pauseForScrubRef.current = pauseForScrub
   })
 
@@ -1410,7 +1439,7 @@ function OpenedClip({
       }
 
       if (event.code === 'Escape') {
-        setZen(false)
+        escapeRef.current()
         return
       }
 
