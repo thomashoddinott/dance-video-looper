@@ -165,6 +165,85 @@ describe('listing the clips the app has uploaded', () => {
   })
 })
 
+/* #49. Drive answers a listing a page at a time and says there is more with a
+   `nextPageToken`. Asking once and stopping is what dropped every clip past the
+   hundredth off the grid, oldest first, with nothing on screen to say so. */
+describe('listing a folder Drive answers in pages', () => {
+  const aPage = (files: readonly unknown[], nextPageToken?: string) =>
+    answering(nextPageToken === undefined ? { files } : { files, nextPageToken })
+
+  it('lists every page, in the order Drive gave them', async () => {
+    const fetch = fetchAnswering(
+      aPage([aStoredFile('Newest.mp4', 'newest', '5')], 'page-2'),
+      aPage([aStoredFile('Oldest.mp4', 'oldest', '9')]),
+    )
+    const { api } = anApiOver({ fetch })
+
+    const clips = await api.listClips(A_TOKEN, A_FOLDER)
+
+    expect(clips.map(({ id }) => id)).toEqual(['newest', 'oldest'])
+  })
+
+  it('asks for the next page by its token, of the same folder', async () => {
+    const fetch = fetchAnswering(aPage([], 'page-2'), aPage([]))
+    const { api } = anApiOver({ fetch })
+
+    await api.listClips(A_TOKEN, A_FOLDER)
+
+    expect(urlOf(fetch, 1)).toContain('pageToken=page-2')
+    expect(urlOf(fetch, 1)).toContain(`'${A_FOLDER}' in parents`)
+  })
+
+  /* The trap the three `fields` tests above guard, a fourth time: a field left
+     out of `fields` is absent from the answer, so a listing that did not ask
+     for the token would never be told there was another page. */
+  it('asks Drive to say whether there is another page', async () => {
+    const { api, fetch } = apiListing({ files: [] })
+
+    await api.listClips(A_TOKEN, A_FOLDER)
+
+    expect(urlOf(fetch)).toContain('nextPageToken')
+  })
+
+  /* Drive's own documentation: a page can come back short, or empty, before
+     the end of the list. Only the missing token says the list is done. */
+  it('reads an empty page that carries a token as more to come', async () => {
+    const fetch = fetchAnswering(
+      aPage([], 'page-2'),
+      aPage([aStoredFile('Oldest.mp4', 'oldest', '9')]),
+    )
+    const { api } = anApiOver({ fetch })
+
+    const clips = await api.listClips(A_TOKEN, A_FOLDER)
+
+    expect(clips.map(({ id }) => id)).toEqual(['oldest'])
+  })
+
+  /* A shorter library would be this same bug told quietly. Refused, the
+     listing fails, and the grid says it could not reach the clips. */
+  it('fails, rather than lists fewer, when a later page is refused', async () => {
+    const fetch = fetchAnswering(
+      aPage([aStoredFile('Newest.mp4', 'newest', '5')], 'page-2'),
+      answering({ error: { message: 'Backend Error' } }, 503),
+    )
+    const { api } = anApiOver({ fetch })
+
+    await expect(api.listClips(A_TOKEN, A_FOLDER)).rejects.toMatchObject({
+      status: 503,
+    })
+  })
+
+  /* Drive's largest page, so a library of under a thousand files is still the
+     one request it always was. */
+  it('asks for pages as large as Drive gives', async () => {
+    const { api, fetch } = apiListing({ files: [] })
+
+    await api.listClips(A_TOKEN, A_FOLDER)
+
+    expect(urlOf(fetch)).toContain('pageSize=1000')
+  })
+})
+
 /* The stills of #77, listed as a map from clip to the Drive file holding its
    still — which is the question every caller actually asks. */
 describe('listing the stills the app has stored', () => {
@@ -193,5 +272,33 @@ describe('listing the stills the app has stored', () => {
     await api.listThumbnails(A_TOKEN, A_STILLS_FOLDER)
 
     expect(urlOf(fetch)).toContain('trashed=false')
+  })
+
+  /* #49, for the stills: nothing deletes the old one when a clip goes up
+     again, so this folder outgrows a page before the clips do. */
+  it('reads every page of stills', async () => {
+    const fetch = fetchAnswering(
+      answering({
+        files: [{ id: 'still-1', name: 'shuffle.jpg', appProperties: { clipId: 'shuffle' } }],
+        nextPageToken: 'page-2',
+      }),
+      answering({
+        files: [{ id: 'still-2', name: 'pivot.jpg', appProperties: { clipId: 'pivot' } }],
+      }),
+    )
+    const { api } = anApiOver({ fetch })
+
+    await expect(api.listThumbnails(A_TOKEN, A_STILLS_FOLDER)).resolves.toEqual({
+      shuffle: 'still-1',
+      pivot: 'still-2',
+    })
+  })
+
+  it('asks Drive to say whether there is another page of stills', async () => {
+    const { api, fetch } = apiListing({ files: [] })
+
+    await api.listThumbnails(A_TOKEN, A_STILLS_FOLDER)
+
+    expect(urlOf(fetch)).toContain('nextPageToken')
   })
 })
