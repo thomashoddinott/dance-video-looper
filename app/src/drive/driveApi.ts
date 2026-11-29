@@ -432,25 +432,17 @@ const sendThrough = async (
 
 const THUMBNAIL_FILE_FIELDS = 'id,name,appProperties'
 
-/* A larger page than the clips take, because stills outnumber them: nothing
-   deletes the old one when a clip is uploaded again, so a folder can hold more
-   stills than the library has clips. */
-const listThumbnailFiles = async (
-  host: DriveHost,
-  token: string,
-  folderId: string,
-) => {
-  const url =
+/* Every page, as the clips are (#49). Stills outnumber clips: nothing deletes
+   the old one when a clip is uploaded again, so this folder outgrows a page
+   first. */
+const listThumbnailFiles = (host: DriveHost, token: string, folderId: string) =>
+  listEveryPage(
+    host,
+    token,
     `${API}/files?q=${query(`'${quoted(folderId)}' in parents and trashed=false`)}` +
-    `&fields=${query(`files(${THUMBNAIL_FILE_FIELDS})`)}` +
-    `&orderBy=${query('createdTime desc')}&pageSize=1000&spaces=drive`
-
-  const listed = (await driveJson(host, token, url)) as {
-    files?: readonly DriveFile[]
-  }
-
-  return listed.files ?? []
-}
+      `&fields=${query(`nextPageToken,files(${THUMBNAIL_FILE_FIELDS})`)}` +
+      `&orderBy=${query('createdTime desc')}&pageSize=1000&spaces=drive`,
+  )
 
 export type YouTubeRequest = {
   readonly folderId: string

@@ -273,4 +273,32 @@ describe('listing the stills the app has stored', () => {
 
     expect(urlOf(fetch)).toContain('trashed=false')
   })
+
+  /* #49, for the stills: nothing deletes the old one when a clip goes up
+     again, so this folder outgrows a page before the clips do. */
+  it('reads every page of stills', async () => {
+    const fetch = fetchAnswering(
+      answering({
+        files: [{ id: 'still-1', name: 'shuffle.jpg', appProperties: { clipId: 'shuffle' } }],
+        nextPageToken: 'page-2',
+      }),
+      answering({
+        files: [{ id: 'still-2', name: 'pivot.jpg', appProperties: { clipId: 'pivot' } }],
+      }),
+    )
+    const { api } = anApiOver({ fetch })
+
+    await expect(api.listThumbnails(A_TOKEN, A_STILLS_FOLDER)).resolves.toEqual({
+      shuffle: 'still-1',
+      pivot: 'still-2',
+    })
+  })
+
+  it('asks Drive to say whether there is another page of stills', async () => {
+    const { api, fetch } = apiListing({ files: [] })
+
+    await api.listThumbnails(A_TOKEN, A_STILLS_FOLDER)
+
+    expect(urlOf(fetch)).toContain('nextPageToken')
+  })
 })
