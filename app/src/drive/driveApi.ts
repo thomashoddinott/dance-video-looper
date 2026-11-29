@@ -231,24 +231,49 @@ const createFolder = async (
    `loops.json` back in the grid. */
 const CLIP_FILE_FIELDS =
   'id,name,mimeType,createdTime,appProperties,md5Checksum'
-const CLIP_FIELDS = `files(${CLIP_FILE_FIELDS})`
+/* #49. `nextPageToken` is the same trap again: unless it is named here, Drive
+   never says there is another page, and every listing reads as one page long. */
+const CLIP_FIELDS = `nextPageToken,files(${CLIP_FILE_FIELDS})`
 
-const listClipFiles = async (
+type FilePage = {
+  readonly files?: readonly DriveFile[]
+  readonly nextPageToken?: string
+}
+
+/* #49. Drive answers a listing a page at a time, and the token is the only
+   thing that says there is more: its own documentation allows a short page,
+   or an empty one, before the end. So the next page is asked for until no
+   token comes back. A refused page throws as any call does, which is what
+   makes the library read as failed rather than as a shorter one. */
+const listEveryPage = async (
   host: DriveHost,
   token: string,
-  folderId: string,
-) => {
-  const url =
-    `${API}/files?q=${query(`'${quoted(folderId)}' in parents and trashed=false`)}` +
-    `&fields=${query(CLIP_FIELDS)}` +
-    `&orderBy=${query('createdTime desc')}&pageSize=100&spaces=drive`
+  url: string,
+  pageToken?: string,
+): Promise<readonly DriveFile[]> => {
+  const page = (await driveJson(
+    host,
+    token,
+    pageToken === undefined ? url : `${url}&pageToken=${query(pageToken)}`,
+  )) as FilePage
 
-  const listed = (await driveJson(host, token, url)) as {
-    files?: readonly DriveFile[]
-  }
+  const files = page.files ?? []
 
-  return listed.files ?? []
+  if (!page.nextPageToken) return files
+
+  return [...files, ...(await listEveryPage(host, token, url, page.nextPageToken))]
 }
+
+/* Drive's largest page, so a library of under a thousand files is still one
+   request. */
+const listClipFiles = (host: DriveHost, token: string, folderId: string) =>
+  listEveryPage(
+    host,
+    token,
+    `${API}/files?q=${query(`'${quoted(folderId)}' in parents and trashed=false`)}` +
+      `&fields=${query(CLIP_FIELDS)}` +
+      `&orderBy=${query('createdTime desc')}&pageSize=1000&spaces=drive`,
+  )
 
 const OCTET_STREAM = 'application/octet-stream'
 
