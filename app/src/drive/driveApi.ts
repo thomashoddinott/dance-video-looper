@@ -231,49 +231,54 @@ const createFolder = async (
    `loops.json` back in the grid. */
 const CLIP_FILE_FIELDS =
   'id,name,mimeType,createdTime,appProperties,md5Checksum'
-/* #49. `nextPageToken` is the same trap again: unless it is named here, Drive
-   never says there is another page, and every listing reads as one page long. */
-const CLIP_FIELDS = `nextPageToken,files(${CLIP_FILE_FIELDS})`
 
 type FilePage = {
   readonly files?: readonly DriveFile[]
   readonly nextPageToken?: string
 }
 
-/* #49. Drive answers a listing a page at a time, and the token is the only
-   thing that says there is more: its own documentation allows a short page,
-   or an empty one, before the end. So the next page is asked for until no
-   token comes back. A refused page throws as any call does, which is what
-   makes the library read as failed rather than as a shorter one. */
-const listEveryPage = async (
+/* #49. Everything in a folder, newest first, however many pages Drive takes
+   to say it. The token is the only thing that says there is more: Drive's own
+   documentation allows a short page, or an empty one, before the end. So the
+   next page is asked for until no token comes back.
+
+   `nextPageToken` is the `appProperties` trap again: unless `fields` names
+   it, Drive never says there is another page, and every listing reads as one
+   page long. A refused page throws as any call does, which is what makes the
+   library read as failed rather than as a shorter one.
+
+   Drive's largest page, so a folder of under a thousand files is still one
+   request. */
+const everyFileIn = (
   host: DriveHost,
   token: string,
-  url: string,
-  pageToken?: string,
-): Promise<readonly DriveFile[]> => {
-  const page = (await driveJson(
-    host,
-    token,
-    pageToken === undefined ? url : `${url}&pageToken=${query(pageToken)}`,
-  )) as FilePage
+  folderId: string,
+  fileFields: string,
+) => {
+  const listing =
+    `${API}/files?q=${query(`'${quoted(folderId)}' in parents and trashed=false`)}` +
+    `&fields=${query(`nextPageToken,files(${fileFields})`)}` +
+    `&orderBy=${query('createdTime desc')}&pageSize=1000&spaces=drive`
 
-  const files = page.files ?? []
+  const fromPage = async (pageToken?: string): Promise<readonly DriveFile[]> => {
+    const page = (await driveJson(
+      host,
+      token,
+      pageToken === undefined ? listing : `${listing}&pageToken=${query(pageToken)}`,
+    )) as FilePage
 
-  if (!page.nextPageToken) return files
+    const files = page.files ?? []
 
-  return [...files, ...(await listEveryPage(host, token, url, page.nextPageToken))]
+    if (!page.nextPageToken) return files
+
+    return [...files, ...(await fromPage(page.nextPageToken))]
+  }
+
+  return fromPage()
 }
 
-/* Drive's largest page, so a library of under a thousand files is still one
-   request. */
 const listClipFiles = (host: DriveHost, token: string, folderId: string) =>
-  listEveryPage(
-    host,
-    token,
-    `${API}/files?q=${query(`'${quoted(folderId)}' in parents and trashed=false`)}` +
-      `&fields=${query(CLIP_FIELDS)}` +
-      `&orderBy=${query('createdTime desc')}&pageSize=1000&spaces=drive`,
-  )
+  everyFileIn(host, token, folderId, CLIP_FILE_FIELDS)
 
 const OCTET_STREAM = 'application/octet-stream'
 
@@ -436,13 +441,7 @@ const THUMBNAIL_FILE_FIELDS = 'id,name,appProperties'
    the old one when a clip is uploaded again, so this folder outgrows a page
    first. */
 const listThumbnailFiles = (host: DriveHost, token: string, folderId: string) =>
-  listEveryPage(
-    host,
-    token,
-    `${API}/files?q=${query(`'${quoted(folderId)}' in parents and trashed=false`)}` +
-      `&fields=${query(`nextPageToken,files(${THUMBNAIL_FILE_FIELDS})`)}` +
-      `&orderBy=${query('createdTime desc')}&pageSize=1000&spaces=drive`,
-  )
+  everyFileIn(host, token, folderId, THUMBNAIL_FILE_FIELDS)
 
 export type YouTubeRequest = {
   readonly folderId: string
