@@ -291,6 +291,49 @@ const LinkIcon = () => (
    which is the only one that takes a start. */
 const linkFrom = (videoId, a) => `youtu.be/${videoId}?t=${Math.floor(a)}`
 
+/* #127 mockup gate only: where the open loop's note is drawn, to pick from */
+const NOTE_SPOTS = [
+  { key: 'A', label: 'Beside its loop' },
+  { key: 'B', label: 'Top left' },
+  { key: 'C', label: 'Over the clip' },
+]
+
+function NoteSpotPicker({ spot, onSpot }) {
+  return (
+    <div className="fixed bottom-3 left-3 z-40 flex items-center gap-1 rounded-xl bg-panel p-1.5 text-xs shadow-lg ring-1 ring-ink/10">
+      <span className="px-1.5 font-semibold text-ink/60">Note</span>
+      {NOTE_SPOTS.map(({ key, label }) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={spot === key}
+          onClick={() => onSpot(key)}
+          className={`rounded-lg px-2.5 py-1 font-semibold ${
+            spot === key ? 'bg-accent text-on-accent' : 'bg-control text-ink/70 hover:bg-control-hi'
+          }`}
+        >
+          {key} · {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* #127. A loop's note, as a note: in a colour of its own, the loop it
+   belongs to above it. */
+function LoopNote({ loop, className = '', style }) {
+  return (
+    <aside
+      aria-label={`Note on ${loop.name}`}
+      className={`w-56 rounded-lg bg-[#f6e7a1] px-4 py-3 text-ink shadow-md ring-1 ring-ink/10 ${className}`}
+      style={style}
+    >
+      <p className="text-[10px] font-bold uppercase tracking-widest text-ink/50">{loop.name}</p>
+      <p className="mt-1 text-sm leading-snug">{loop.note}</p>
+    </aside>
+  )
+}
+
 const CloseIcon = () => (
   <Glyph size="h-5 w-5" outline>
     <path d="M6 6l12 12" />
@@ -1349,6 +1392,39 @@ function Player({
      stops there being one and the button goes back to Save. */
   const editing = saved.find((item) => item.id === editingId) ?? null
 
+  /* #127 mockup gate: where the open loop's note is drawn. Only a loop that
+     is open, and has a note, shows one; only on a wide screen, where there is
+     room beside the clip. */
+  const [noteSpot, setNoteSpot] = useState('A')
+  const noteShown = columns && !zen && editing?.note ? editing : null
+  const openRowRef = useRef(null)
+  const clipCardRef = useRef(null)
+  /* Spot A: level with the open loop's row, kept inside the clip's card as
+     the list scrolls or the window is resized */
+  const [noteTop, setNoteTop] = useState(null)
+
+  useEffect(() => {
+    if (!noteShown || noteSpot !== 'A') return
+
+    const place = () => {
+      const row = openRowRef.current?.getBoundingClientRect()
+      const card = clipCardRef.current?.getBoundingClientRect()
+      if (!row || !card) return
+      setNoteTop({
+        top: Math.min(Math.max(row.top, card.top + 24), card.bottom - 120),
+        left: card.left + 24,
+      })
+    }
+
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [noteShown, noteSpot])
+
   /* An emptied field falls back rather than saving a nameless loop — to the open
      loop's own name where there is one, because clearing the box is not a
      request to rename `chasse` to `Loop 4`. */
@@ -1710,6 +1786,7 @@ function Player({
         {inTimeOrder(saved).map((item) => (
           <li
             key={item.id}
+            ref={item.id === editing?.id ? openRowRef : undefined}
             /* Held by id now, not by whether the numbers happen to match.
                The value match let go the instant you nudged A — which is
                the moment the highlight is doing its only real job:
@@ -2089,15 +2166,20 @@ function Player({
             zen, where the frame sizes itself to the screen. */}
         <div className={columns && !zen ? '@container min-h-0 overflow-y-auto' : undefined}>
           <div
+            ref={clipCardRef}
             className={
               zen
                 ? 'fixed inset-0 z-50 flex items-center justify-center bg-black'
                 : columns
                   ? /* #86: fills its column, so the clip and the slider get the width */
-                    'rounded-2xl bg-panel p-6'
+                    'relative rounded-2xl bg-panel p-6'
                   : 'mx-auto w-fit max-w-full rounded-2xl bg-panel p-4 lg:p-6'
             }
           >
+            {/* #127, spot B: the top left of the clip's card */}
+            {noteShown && noteSpot === 'B' && (
+              <LoopNote loop={noteShown} className="absolute left-6 top-6 z-10" />
+            )}
             {/* w-fit so the wrapper hugs the clip — otherwise it spans the card and
                 the expand button lands out in the padding beside the video */}
             <div
@@ -2189,6 +2271,14 @@ function Player({
                 rounded={zen ? undefined : 'rounded-b-lg'}
               />
 
+              {/* #127, spot C: over the clip, its top left corner */}
+              {noteShown && noteSpot === 'C' && (
+                <LoopNote
+                  loop={noteShown}
+                  className="absolute left-3 top-3 z-10 bg-[#f6e7a1]/90 backdrop-blur"
+                />
+              )}
+
               {/* #116: what the last key did, a moment over the clip */}
               {badge && (
                 <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
@@ -2252,6 +2342,11 @@ function Player({
       </main>
 
       {!zen && <KeysPanel />}
+      {/* #127, spot A: level with the open loop's row, beside the clip */}
+      {noteShown && noteSpot === 'A' && noteTop && (
+        <LoopNote loop={noteShown} className="fixed z-30" style={noteTop} />
+      )}
+      {!zen && columns && <NoteSpotPicker spot={noteSpot} onSpot={setNoteSpot} />}
     </div>
   )
 }
