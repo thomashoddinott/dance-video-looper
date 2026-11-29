@@ -22,7 +22,7 @@ const KEY_MAP: readonly { readonly group: string; readonly rows: readonly Row[] 
     rows: [
       { keys: ['space'], does: 'plays and pauses' },
       { keys: ['f'], does: 'zen mode' },
-      { keys: ['esc'], does: 'leaves zen mode' },
+      { keys: ['esc'], does: 'leaves zen mode, or starts the loop again from A' },
     ],
   },
   {
