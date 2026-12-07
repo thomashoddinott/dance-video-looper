@@ -5735,3 +5735,130 @@ describe('the note over the clip', () => {
     expect(aNoteOverTheClip()).toBeNull()
   })
 })
+
+const noteField = () => panel().getByRole('textbox', { name: 'Loop note' })
+
+const theNoteOn = (name: string) =>
+  screen.getByRole('note', { name: `Note on ${name}` })
+
+/* #127. Written in Saved loops, under the name, and saved with the rest of
+   the loop by the same Save and Update. */
+describe('writing a loop’s note', () => {
+  it('has a field under the name field on a wide screen', () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12 })
+
+    expect(inDocumentOrder({ note: noteField(), name: nameField() })).toEqual([
+      'name',
+      'note',
+    ])
+  })
+
+  it('has none on a narrower screen', () => {
+    aReadyClip({ seconds: 12 })
+
+    expect(
+      panel().queryByRole('textbox', { name: 'Loop note' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('fills the field with the note of the loop opened', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop, anUnnotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+
+    expect(noteField()).toHaveValue('watch footwork')
+
+    await userEvent.click(savedLoop('the turn'))
+
+    expect(noteField()).toHaveValue('')
+  })
+
+  it('keeps a note typed with a new loop', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12 })
+
+    await userEvent.type(nameField(), 'chasse')
+    await userEvent.type(noteField(), 'watch footwork')
+    await userEvent.click(saveControl())
+    await userEvent.click(savedLoop('chasse'))
+
+    expect(theNoteOn('chasse')).toHaveTextContent('watch footwork')
+  })
+
+  it('empties the field once the loop is saved', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12 })
+
+    await userEvent.type(noteField(), 'watch footwork')
+    await userEvent.click(saveControl())
+
+    expect(noteField()).toHaveValue('')
+  })
+
+  it('saves from the note field with Enter, as from the name field', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12 })
+
+    await userEvent.type(noteField(), 'watch footwork{Enter}')
+
+    expect(savedEntries()).toEqual(['Loop 10:00 - 0:12 · 1x'])
+  })
+
+  it('writes a changed note over the open loop’s', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+    await userEvent.clear(noteField())
+    await userEvent.type(noteField(), 'spot the mirror')
+    await userEvent.click(updateControl())
+    await userEvent.click(savedLoop('chasse'))
+
+    expect(theNoteOn('chasse')).toHaveTextContent('spot the mirror')
+  })
+
+  it('marks the open loop unsaved once its note changes', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+
+    expect(panel().queryByText('unsaved')).not.toBeInTheDocument()
+
+    await userEvent.type(noteField(), ', small steps')
+
+    expect(panel().getByText('unsaved')).toBeInTheDocument()
+  })
+
+  it('takes the note off when the field is emptied and the loop updated', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+    await userEvent.clear(noteField())
+    await userEvent.click(updateControl())
+    await userEvent.click(savedLoop('chasse'))
+
+    expect(aNoteOverTheClip()).toBeNull()
+    expect(noteField()).toHaveValue('')
+  })
+
+  /* A phone neither shows nor writes a note yet, but it can still correct a
+     loop that has one, and that must not cost the loop its note. */
+  it('keeps the note of a loop updated on a phone', async () => {
+    const browserWindow = aWindow({ wide: false })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+    fireEvent.keyDown(boundary('Loop end'), { key: 'ArrowLeft' })
+    await userEvent.click(updateControl())
+    act(() => {
+      browserWindow.resize({ wide: true })
+    })
+    await userEvent.click(savedLoop('chasse'))
+
+    expect(theNoteOn('chasse')).toHaveTextContent('watch footwork')
+  })
+})

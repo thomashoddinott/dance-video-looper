@@ -6,6 +6,7 @@ import {
   beingEdited,
   nameToKeep,
   nextLoopName,
+  noteToKeep,
   summarise,
   unwritten,
 } from './savedLoops'
@@ -124,7 +125,13 @@ describe('the name a write would keep', () => {
    the loop in Drive. */
 describe('an open loop with changes not yet written', () => {
   const entry = getLoop({ a: 3, b: 7, speed: 1, name: 'chasse' })
-  const asSaved = { entry, loop: { a: 3, b: 7 }, speed: 1, name: 'chasse' }
+  const asSaved = {
+    entry,
+    loop: { a: 3, b: 7 },
+    speed: 1,
+    name: 'chasse',
+    note: '',
+  }
 
   it('has nothing unwritten the moment it is opened', () => {
     expect(unwritten(asSaved)).toBe(false)
@@ -146,5 +153,51 @@ describe('an open loop with changes not yet written', () => {
 
   it('has something once it is given a different name', () => {
     expect(unwritten({ ...asSaved, name: 'the hard bit' })).toBe(true)
+  })
+
+  /* #127: the note is saved with the rest, so a changed one is a write worth
+     making, as a rename is */
+  it('has something once its note changes', () => {
+    expect(unwritten({ ...asSaved, note: 'watch footwork' })).toBe(true)
+  })
+
+  it('has nothing unwritten while its note stays as it was', () => {
+    expect(
+      unwritten({
+        ...asSaved,
+        entry: { ...entry, note: 'watch footwork' },
+        note: 'watch footwork',
+      }),
+    ).toBe(false)
+  })
+})
+
+/* #127. Unlike the name, the field holds the open loop's note as a value
+   rather than offering it as a placeholder: a note is added to more often
+   than it is replaced. So untouched means "the note it had", and an emptied
+   field means no note at all. */
+describe('the note a write would keep', () => {
+  const open = getLoop({ note: 'watch footwork' })
+
+  it('is the open loop’s own, while nothing has been typed', () => {
+    expect(noteToKeep({ typed: null, editing: open })).toBe('watch footwork')
+  })
+
+  it('is what the dancer typed over it', () => {
+    expect(noteToKeep({ typed: 'spot the mirror', editing: open })).toBe(
+      'spot the mirror',
+    )
+  })
+
+  it('is none once the field is emptied', () => {
+    expect(noteToKeep({ typed: '', editing: open })).toBe('')
+  })
+
+  it('reads a field of spaces as empty', () => {
+    expect(noteToKeep({ typed: '   ', editing: open })).toBe('')
+  })
+
+  it('is none with nothing open and nothing typed', () => {
+    expect(noteToKeep({ typed: null, editing: null })).toBe('')
   })
 })
