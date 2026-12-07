@@ -381,8 +381,8 @@ const SHOWCASE = [
     loops: 2,
     style: 'salsa',
     savedLoops: [
-      { id: 1, name: 'Loop 1', a: 9.13, b: 15.05, speed: 1 },
-      { id: 2, name: 'Loop 2', a: 21.96, b: 30.42, speed: 1 },
+      { id: 1, name: 'Loop 1', a: 9.13, b: 15.05, speed: 1, note: 'Watch footwork' },
+      { id: 2, name: 'Loop 2', a: 21.96, b: 30.42, speed: 1, note: 'Arms loose, shoulders down' },
     ],
   },
   {
@@ -395,7 +395,7 @@ const SHOWCASE = [
     loops: 2,
     style: 'bachata',
     savedLoops: [
-      { id: 1, name: 'Loop 1', a: 57.6, b: 75.09, speed: 1 },
+      { id: 1, name: 'Loop 1', a: 57.6, b: 75.09, speed: 1, note: 'Hips on 2 and 6, not 1 and 5' },
       { id: 2, name: 'Loop 2', a: 91.89, b: 109.58, speed: 1 },
     ],
   },
@@ -409,7 +409,7 @@ const SHOWCASE = [
     loops: 3,
     style: 'bachata',
     savedLoops: [
-      { id: 1, name: 'Loop 1', a: 17.44, b: 26.74, speed: 1 },
+      { id: 1, name: 'Loop 1', a: 17.44, b: 26.74, speed: 1, note: 'Watch footwork: small steps' },
       { id: 2, name: 'Loop 2', a: 24.89, b: 31.06, speed: 1 },
       { id: 3, name: 'Loop 3', a: 30.02, b: 38.21, speed: 1 },
     ],
@@ -424,7 +424,7 @@ const SHOWCASE = [
     loops: 1,
     style: 'bachata',
     savedLoops: [
-      { id: 1, name: 'Loop 1', a: 104.6, b: 116.21, speed: 1 },
+      { id: 1, name: 'Loop 1', a: 104.6, b: 116.21, speed: 1, note: 'Frame stays up through the turn' },
     ],
   },
 ]

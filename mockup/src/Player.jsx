@@ -291,6 +291,21 @@ const LinkIcon = () => (
    which is the only one that takes a start. */
 const linkFrom = (videoId, a) => `youtu.be/${videoId}?t=${Math.floor(a)}`
 
+/* #127. The open loop's note, over the clip at its top left corner: in a
+   colour of its own, the loop it belongs to above it. */
+function LoopNote({ loop }) {
+  return (
+    <div
+      role="note"
+      aria-label={`Note on ${loop.name}`}
+      className="absolute left-3 top-3 z-10 w-56 rounded-lg bg-[#f6e7a1]/90 px-4 py-3 text-ink shadow-md ring-1 ring-ink/10 backdrop-blur"
+    >
+      <p className="text-[10px] font-bold uppercase tracking-widest text-ink/50">{loop.name}</p>
+      <p className="mt-1 text-sm leading-snug">{loop.note}</p>
+    </div>
+  )
+}
+
 const CloseIcon = () => (
   <Glyph size="h-5 w-5" outline>
     <path d="M6 6l12 12" />
@@ -851,6 +866,9 @@ function Player({
   const [saved, setSaved] = useState(clip.savedLoops ?? [])
   const [chain, setChain] = useState([])
   const [name, setName] = useState('')
+  /* #127. What the open loop's note will be: filled from it when it is
+     opened, since a note is tweaked more often than it is replaced. */
+  const [note, setNote] = useState('')
   const [nextId, setNextId] = useState((clip.savedLoops?.length ?? 0) + 1)
   /* Which saved loop the controls are currently *on*. Set only by opening one
      from the list, and let go by every write (#71). Saving used to set it too,
@@ -1349,6 +1367,11 @@ function Player({
      stops there being one and the button goes back to Save. */
   const editing = saved.find((item) => item.id === editingId) ?? null
 
+  /* #127. The open loop's note, over the clip at its top left corner (C, as
+     picked at the mockup gate). Only a loop that is open, and has a note,
+     shows one; only on a wide screen, and not in zen. */
+  const noteShown = columns && !zen && editing?.note ? editing : null
+
   /* An emptied field falls back rather than saving a nameless loop — to the open
      loop's own name where there is one, because clearing the box is not a
      request to rename `chasse` to `Loop 4`. */
@@ -1362,7 +1385,8 @@ function Player({
     (editing.a !== loop.a ||
       editing.b !== loop.b ||
       editing.speed !== speed ||
-      editing.name !== willName)
+      editing.name !== willName ||
+      (editing.note ?? '') !== note.trim())
 
   /* After every write, back to the way a clip opens: the whole clip framed,
      nothing open, nothing ticked, nothing typed — so the next Save is a new
@@ -1374,6 +1398,13 @@ function Player({
     setEditingId(null)
     setChain([])
     setName('')
+    setNote('')
+  }
+
+  /* #127. An empty note is no note, so a cleared field takes it off */
+  const withNote = (item) => {
+    const { note: _dropped, ...rest } = item
+    return note.trim() ? { ...rest, note: note.trim() } : rest
   }
 
   const saveLoop = () => {
@@ -1383,7 +1414,7 @@ function Player({
     setSaved(
       saved.map((item) =>
         item.id === editing.id
-          ? { ...item, name: willName, a: loop.a, b: loop.b, speed }
+          ? withNote({ ...item, name: willName, a: loop.a, b: loop.b, speed })
           : item,
       ),
     )
@@ -1400,13 +1431,13 @@ function Player({
   const saveAsNew = () => {
     if (halfSet) return
 
-    const added = {
+    const added = withNote({
       id: nextId,
       name: name.trim() || `Loop ${saved.length + 1}`,
       a: loop.a,
       b: loop.b,
       speed,
-    }
+    })
 
     setSaved([...saved, added])
     setNextId(nextId + 1)
@@ -1593,6 +1624,7 @@ function Player({
        the same thing without being in the way. It also means whatever was
        half-typed before you tapped the row cannot quietly rename it. */
     setName('')
+    setNote(item.note ?? '')
     scrub(item.a)
   }
 
@@ -1667,6 +1699,18 @@ function Player({
           {editing ? 'Update' : 'Save'}
         </button>
       </div>
+
+      {/* #127. Under the name, on a wide screen only for now: the note is
+          shown over the clip there and nowhere else. */}
+      {columns && (
+        <input
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          placeholder="Note"
+          aria-label="Loop note"
+          className="mt-2 w-full rounded-lg bg-ink/10 px-3 py-2.5 text-sm text-ink outline-none placeholder:text-ink/40"
+        />
+      )}
 
       {/* Says which loop is about to be written over, by the name it is
           still stored under — the field above may already be showing a
@@ -2188,6 +2232,9 @@ function Player({
                    rounded video. Zen has no rounding to follow. */
                 rounded={zen ? undefined : 'rounded-b-lg'}
               />
+
+              {/* #127: over the clip, its top left corner */}
+              {noteShown && <LoopNote loop={noteShown} />}
 
               {/* #116: what the last key did, a moment over the clip */}
               {badge && (

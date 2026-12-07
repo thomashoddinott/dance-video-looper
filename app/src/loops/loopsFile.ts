@@ -73,12 +73,19 @@ const isNumber = (value: unknown): value is number =>
 const loopFrom = (value: unknown): readonly SavedLoop[] => {
   if (!isRecord(value)) return []
 
-  const { id, name, a, b, speed } = value
+  const { id, name, a, b, speed, note } = value
 
   if (typeof id !== 'string' || typeof name !== 'string') return []
   if (!isNumber(a) || !isNumber(b) || !isNumber(speed)) return []
 
-  return [{ id, name, a, b, speed }]
+  /* #127. The note degrades the way `touched` does, and for its reason: it is
+     not needed to play the loop, so one that cannot be read is dropped on its
+     own rather than taking the loop with it. Added without a schema bump —
+     an older build reading this file keeps every loop and drops the notes on
+     its next write, which is the trade the note on `SCHEMA` describes. */
+  const noted = typeof note === 'string' && note !== '' ? { note } : {}
+
+  return [{ id, name, a, b, speed, ...noted }]
 }
 
 /* One bad entry is a different question from one bad file. The rest of the file

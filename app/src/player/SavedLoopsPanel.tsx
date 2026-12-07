@@ -42,11 +42,13 @@ export function SavedLoopsPanel({
   saved,
   chain,
   name,
+  note,
   editing,
   unwritten,
   writing,
   notice,
   onNameChange,
+  onNoteChange,
   onSave,
   onSaveAsNew,
   onRecall,
@@ -69,6 +71,9 @@ export function SavedLoopsPanel({
      underneath it — a save, a removal, or the other device's copy arriving. */
   readonly chain: readonly string[]
   readonly name: string
+  /* #127. What the note field shows: the open loop's note until something is
+     typed over it. Told, as the name is, because the `s` key saves it too. */
+  readonly note: string
   /* The entry a save writes over, or null for a new one (#30). Handed down
      rather than worked out here: the screen has to know it anyway — the `s` key
      is bound at the window and saves through the same two routes — and a second
@@ -90,6 +95,7 @@ export function SavedLoopsPanel({
      worst thing this app can fail to say. */
   readonly notice: string | null
   readonly onNameChange: (name: string) => void
+  readonly onNoteChange: (note: string) => void
   readonly onSave: () => void
   readonly onSaveAsNew: () => void
   readonly onRecall: (entry: SavedLoop) => void
@@ -170,6 +176,25 @@ export function SavedLoopsPanel({
               {editing ? 'Update' : 'Save'}
             </button>
           </div>
+
+          {/* #127. Under the name, and only in the column for now: the note is
+              shown over the clip there and nowhere else, so a field on a phone
+              would write something the phone never shows. Enter saves from
+              here as it does from the name, through the same `onSave`. */}
+          {column && (
+            <input
+              value={note}
+              onChange={(event) => onNoteChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.repeat) return
+
+                onSave()
+              }}
+              placeholder="Note"
+              aria-label="Loop note"
+              className="mt-2 w-full rounded-lg bg-ink/10 px-3 py-2.5 text-sm text-ink outline-none placeholder:text-ink/40"
+            />
+          )}
 
           {/* A preview of the entry a Save would add, in the same words it will
               read in once it is there — so what was framed is confirmed before
