@@ -5660,3 +5660,78 @@ describe('a YouTube video in the player', () => {
     expect(youtube.player.playVideo).toHaveBeenCalled()
   })
 })
+
+/* #127. A loop's note, over the clip at its top left corner while that loop
+   is open — C, as picked at the mockup gate. Desktop first, like the other
+   player experiments: on a phone it is neither shown nor written yet. */
+const aNotedLoop = getLoop({
+  id: 'noted',
+  name: 'chasse',
+  a: 3,
+  b: 7,
+  note: 'watch footwork',
+})
+
+const anUnnotedLoop = getLoop({ id: 'plain', name: 'the turn', a: 7, b: 11 })
+
+const aNoteOverTheClip = () => screen.queryByRole('note', { name: /^Note on/ })
+
+describe('the note over the clip', () => {
+  it('shows the open loop’s note, under its name', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop, anUnnotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+
+    expect(
+      screen.getByRole('note', { name: 'Note on chasse' }),
+    ).toHaveTextContent(/^chasse\s*watch footwork$/)
+  })
+
+  it('shows none while no loop is open', () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    expect(aNoteOverTheClip()).toBeNull()
+  })
+
+  it('shows none for an open loop with no note', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop, anUnnotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+    await userEvent.click(savedLoop('the turn'))
+
+    expect(aNoteOverTheClip()).toBeNull()
+  })
+
+  it('is not shown in the isolated view', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Isolate the video' }),
+    )
+
+    expect(aNoteOverTheClip()).toBeNull()
+  })
+
+  it('is not shown on a narrower screen', async () => {
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+
+    expect(aNoteOverTheClip()).toBeNull()
+  })
+
+  it('is not shown with Try new UI off', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try new UI' }))
+    await userEvent.click(savedLoop('chasse'))
+
+    expect(aNoteOverTheClip()).toBeNull()
+  })
+})

@@ -29,6 +29,7 @@ import {
   WIGGLE,
 } from './loopFinder'
 import { LoopFinderPanel } from './LoopFinderPanel'
+import { LoopNote } from './LoopNote'
 import { linkFromA, loopFileName, type SendLoop } from './loopShare'
 import { KEY_TIMINGS, READOUT_FOR, repeatWhileHeld } from './keys'
 import { clamp, type Handle, MIN_LOOP, NUDGE, SCRUB_STEP } from './loopRange'
@@ -2151,6 +2152,13 @@ function OpenedClip({
                   onHold={hushWhileHeld}
                   rounded={isolated ? undefined : 'rounded-b-lg'}
                 />
+              )}
+
+              {/* #127. The open loop's note, in the new layout only for now —
+                  desktop first, like the other experiments — and not in zen,
+                  where the clip is meant to be alone. */}
+              {column && !isolated && editing?.note !== undefined && (
+                <LoopNote name={editing.name} note={editing.note} />
               )}
 
               {/* #116. What the last arrow key did, a moment over the clip,
