@@ -143,6 +143,57 @@ describe('a malformed loop among good ones', () => {
   })
 })
 
+/* #127. A loop's note, the one thing kept on it that is not needed to play
+   it — so it degrades the way `touched` does: a note that cannot be read is
+   dropped on its own, and never takes the loop with it. */
+describe('a loop’s note', () => {
+  /* The one loop a file holding only it reads back as, or undefined, which
+     `toHaveProperty` refuses — so a dropped loop cannot pass for one with no
+     note. */
+  const theLoopIn = (entry: Record<string, unknown>) => {
+    const read = readLoopsFile(written({ 'shuffle-drill': [entry] }))
+
+    return read.readable ? read.loops.clips['shuffle-drill']?.[0] : undefined
+  }
+
+  it('reads back the note a loop was saved with', () => {
+    const loop = getLoop({ note: 'watch footwork' })
+
+    expect(readLoopsFile(written({ 'shuffle-drill': [loop] }))).toEqual({
+      readable: true,
+      loops: { schema: 1, clips: { 'shuffle-drill': [loop] }, touched: {} },
+    })
+  })
+
+  it('survives a round trip through the writer', () => {
+    const loops = {
+      schema: 1 as const,
+      clips: { 'shuffle-drill': [getLoop({ note: 'watch footwork' })] },
+      touched: {},
+    }
+
+    expect(readLoopsFile(serialiseLoops(loops))).toEqual({
+      readable: true,
+      loops,
+    })
+  })
+
+  it('reads a loop saved before notes as a loop with none', () => {
+    expect(theLoopIn({ ...getLoop() })).not.toHaveProperty('note')
+  })
+
+  it('keeps a loop whose note is not text, without the note', () => {
+    const loop = theLoopIn({ ...getLoop({ name: 'kept' }), note: 42 })
+
+    expect(loop).toMatchObject({ name: 'kept' })
+    expect(loop).not.toHaveProperty('note')
+  })
+
+  it('reads an empty note as no note', () => {
+    expect(theLoopIn({ ...getLoop(), note: '' })).not.toHaveProperty('note')
+  })
+})
+
 /* When each clip was last opened (#12), which is what the **Last opened**
    chip orders by.
 

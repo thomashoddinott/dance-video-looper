@@ -18,4 +18,8 @@ export type SavedLoop = {
   readonly a: number
   readonly b: number
   readonly speed: number
+  /* #127. What the dancer keeps forgetting on this section, shown over the
+     clip while it plays. Optional, and absent rather than empty when there is
+     none, so every loop saved before notes is still a loop as it stands. */
+  readonly note?: string
 }
