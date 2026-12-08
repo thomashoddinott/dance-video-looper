@@ -1,5 +1,8 @@
+import { useState } from 'react'
+
 import type { SavedLoop } from '../loops/loop'
 import { inStartOrder } from './chain'
+import { NoteButton, NoteDialog } from './NoteDialog'
 import type { Loop } from './playback'
 import { nextLoopName, summarise } from './savedLoops'
 import { type Sending, SendLoopButton } from './SendLoopButton'
@@ -42,13 +45,12 @@ export function SavedLoopsPanel({
   saved,
   chain,
   name,
-  note,
   editing,
   unwritten,
   writing,
   notice,
   onNameChange,
-  onNoteChange,
+  onNote,
   onSave,
   onSaveAsNew,
   onRecall,
@@ -71,9 +73,6 @@ export function SavedLoopsPanel({
      underneath it — a save, a removal, or the other device's copy arriving. */
   readonly chain: readonly string[]
   readonly name: string
-  /* #127. What the note field shows: the open loop's note until something is
-     typed over it. Told, as the name is, because the `s` key saves it too. */
-  readonly note: string
   /* The entry a save writes over, or null for a new one (#30). Handed down
      rather than worked out here: the screen has to know it anyway — the `s` key
      is bound at the window and saves through the same two routes — and a second
@@ -95,7 +94,9 @@ export function SavedLoopsPanel({
      worst thing this app can fail to say. */
   readonly notice: string | null
   readonly onNameChange: (name: string) => void
-  readonly onNoteChange: (note: string) => void
+  /* #127. Writes a loop's note, from the window its row opens, and answers
+     whether Drive took it. */
+  readonly onNote: (entry: SavedLoop, note: string) => Promise<boolean>
   readonly onSave: () => void
   readonly onSaveAsNew: () => void
   readonly onRecall: (entry: SavedLoop) => void
@@ -106,6 +107,11 @@ export function SavedLoopsPanel({
   readonly sending: Sending
   readonly onSend: (entry: SavedLoop) => void
 }) {
+  /* #127. Whose note is open for writing, by id and looked up, so a loop
+     removed while it is open closes the window rather than writing to nothing. */
+  const [notingId, setNotingId] = useState<string | null>(null)
+  const noting = saved.find((entry) => entry.id === notingId) ?? null
+
   return (
     <section
       aria-label="Saved loops"
@@ -176,25 +182,6 @@ export function SavedLoopsPanel({
               {editing ? 'Update' : 'Save'}
             </button>
           </div>
-
-          {/* #127. Under the name, and only in the column for now: the note is
-              shown over the clip there and nowhere else, so a field on a phone
-              would write something the phone never shows. Enter saves from
-              here as it does from the name, through the same `onSave`. */}
-          {column && (
-            <input
-              value={note}
-              onChange={(event) => onNoteChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter' || event.repeat) return
-
-                onSave()
-              }}
-              placeholder="Note"
-              aria-label="Loop note"
-              className="mt-2 w-full rounded-lg bg-ink/10 px-3 py-2.5 text-sm text-ink outline-none placeholder:text-ink/40"
-            />
-          )}
 
           {/* A preview of the entry a Save would add, in the same words it will
               read in once it is there — so what was framed is confirmed before
@@ -331,6 +318,15 @@ export function SavedLoopsPanel({
                     unsaved
                   </span>
                 )}
+                {/* #127. Third from the right, and in the column only, where
+                    the note is shown over the clip. */}
+                {column && (
+                  <NoteButton
+                    name={entry.name}
+                    noted={entry.note !== undefined}
+                    onOpen={() => setNotingId(entry.id)}
+                  />
+                )}
                 {/* #123, as picked at the mockup gate: beside the ×, which
                     keeps the loop's own row as the one place that acts on it */}
                 <SendLoopButton
@@ -355,6 +351,20 @@ export function SavedLoopsPanel({
             ))}
           </ul>
         </>
+      )}
+
+      {noting && (
+        <NoteDialog
+          name={noting.name}
+          note={noting.note ?? ''}
+          writing={writing}
+          onSave={(note) => {
+            void onNote(noting, note).then((written) => {
+              if (written) setNotingId(null)
+            })
+          }}
+          onClose={() => setNotingId(null)}
+        />
       )}
     </section>
   )

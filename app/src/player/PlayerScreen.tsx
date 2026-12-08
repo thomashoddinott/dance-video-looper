@@ -43,7 +43,7 @@ import {
   undecodable,
   wholeClip,
 } from './playback'
-import { beingEdited, nameToKeep, noteToKeep, unwritten } from './savedLoops'
+import { beingEdited, nameToKeep, unwritten, withNote } from './savedLoops'
 import { SavedLoopsPanel } from './SavedLoopsPanel'
 import type { SendState } from './SendLoopButton'
 import { BackGlyph, ForwardGlyph, SeekButton } from './SeekButton'
@@ -510,12 +510,6 @@ function OpenedClip({
      back through a ref; one owner costs less than a second copy. */
   const saved = loopsFor(loops.loops, clip.id)
   const [loopName, setLoopName] = useState('')
-  /* #127. The note typed since a loop was last opened or written, or null for
-     nothing typed — which `noteToKeep` reads as the note the open loop already
-     has. Held the way the name is, and for its reason, but read the other way
-     round: the field shows that note as a value to add to. On a phone, which
-     draws no field, it stays null, so a loop corrected there keeps its note. */
-  const [loopNote, setLoopNote] = useState<string | null>(null)
   /* Which saved loop the player is *on*, and therefore the one a save writes
      over (#30). Set only by opening one from the list, and let go by every
      write that lands (#71). #30 also set it by saving one, so a correction
@@ -858,7 +852,6 @@ function OpenedClip({
       loop: playback.loop,
       speed,
       name: nameToKeep({ typed: loopName, editing, saved }),
-      note: noteToKeep({ typed: loopNote, editing }),
     })
 
   /* UC-01 steps 18–19, and BR-09: what is kept is the name, A, B *and* the speed,
@@ -892,18 +885,15 @@ function OpenedClip({
   ) => {
     if (playback.kind !== 'ready' || halfSet || loops.writing) return
 
-    /* #127. Read against the loop that is open rather than `entry`, unlike the
-       name: the field is showing that loop's note as a value, so Save as new
-       keeps what is on screen. An empty note is written as none. */
-    const note = noteToKeep({ typed: loopNote, editing })
-
     const kept: SavedLoop = {
       id: entry?.id ?? crypto.randomUUID(),
       name: nameToKeep({ typed: loopName, editing: entry, saved }),
       a: playback.loop.a,
       b: playback.loop.b,
       speed,
-      ...(note === '' ? {} : { note }),
+      /* #127. A correction keeps the loop's note, which is written from its
+         row rather than here; a new loop starts without one. */
+      ...(entry?.note === undefined ? {} : { note: entry.note }),
     }
 
     /* Once Drive has taken the loop, the player goes back to the way a clip
@@ -929,7 +919,6 @@ function OpenedClip({
       setEditingId(null)
       setChain([])
       setLoopName('')
-      setLoopNote(null)
     })
   }
 
@@ -1251,7 +1240,6 @@ function OpenedClip({
       setEditingId(null)
       setChain([])
       setLoopName('')
-      setLoopNote(null)
     })
   }
 
@@ -1601,8 +1589,6 @@ function OpenedClip({
        before the entry was tapped cannot silently rename it. */
     setEditingId(entry.id)
     setLoopName('')
-    /* #127. The note field shows the note this loop already has */
-    setLoopNote(null)
     takeUp({ loop: { a: entry.a, b: entry.b }, speed: entry.speed })
   }
 
@@ -1723,13 +1709,12 @@ function OpenedClip({
       saved={saved}
       chain={chain}
       name={loopName}
-      note={loopNote ?? editing?.note ?? ''}
       editing={editing}
       unwritten={unsaved}
       writing={loops.writing}
       notice={loops.notice}
       onNameChange={setLoopName}
-      onNoteChange={setLoopNote}
+      onNote={(entry, note) => loops.update(clip.id, withNote(entry, note))}
       onSave={saveLoop}
       onSaveAsNew={saveAsNew}
       onRecall={recallLoop}

@@ -5736,118 +5736,194 @@ describe('the note over the clip', () => {
   })
 })
 
-const noteField = () => panel().getByRole('textbox', { name: 'Loop note' })
-
 const theNoteOn = (name: string) =>
   screen.getByRole('note', { name: `Note on ${name}` })
 
-/* #127. Written in Saved loops, under the name, and saved with the rest of
-   the loop by the same Save and Update. */
+const noteDialog = (name: string) =>
+  screen.getByRole('dialog', { name: `Note on ${name}` })
+
+const noteBox = (name: string) =>
+  within(noteDialog(name)).getByRole('textbox', { name: 'Note' })
+
+const inTheDialog = (name: string, control: 'Save' | 'Cancel') =>
+  within(noteDialog(name)).getByRole('button', { name: control })
+
+const rowOf = (name: string) => {
+  const row = savedLoop(name).closest('li')
+
+  if (!row) throw new Error(`No row for ${name}`)
+
+  return row
+}
+
+/* #127. Written from the loop's own row: a button third from the right opens
+   a small window holding its note, and Save writes it. */
 describe('writing a loop’s note', () => {
-  it('has a field under the name field on a wide screen', () => {
+  it('is a button third from the right in the loop’s row, on a wide screen', () => {
     aWindow({ wide: true })
-    aReadyClip({ seconds: 12 })
-
-    expect(inDocumentOrder({ note: noteField(), name: nameField() })).toEqual([
-      'name',
-      'note',
-    ])
-  })
-
-  it('has none on a narrower screen', () => {
-    aReadyClip({ seconds: 12 })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
 
     expect(
-      panel().queryByRole('textbox', { name: 'Loop note' }),
-    ).not.toBeInTheDocument()
+      within(rowOf('chasse'))
+        .getAllByRole('button')
+        .slice(-3)
+        .map((control) => control.getAttribute('aria-label')),
+    ).toEqual(['Edit the note on chasse', 'Download chasse', 'Remove chasse'])
   })
 
-  it('fills the field with the note of the loop opened', async () => {
+  it('offers to add one to a loop that has none', () => {
     aWindow({ wide: true })
-    aReadyClip({ seconds: 12, ...withSections(aNotedLoop, anUnnotedLoop) })
+    aReadyClip({ seconds: 12, ...withSections(anUnnotedLoop) })
 
-    await userEvent.click(savedLoop('chasse'))
+    expect(
+      panel().getByRole('button', { name: 'Add a note to the turn' }),
+    ).toBeInTheDocument()
+  })
 
-    expect(noteField()).toHaveValue('watch footwork')
+  it('is not offered on a narrower screen', () => {
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    expect(panel().queryByRole('button', { name: /note/ })).toBeNull()
+  })
+
+  it('opens a window holding the note the loop has', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(panel().getByRole('button', { name: 'Edit the note on chasse' }))
+
+    expect(noteBox('chasse')).toHaveValue('watch footwork')
+  })
+
+  it('writes the note typed, shown over the clip once the loop is open', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(anUnnotedLoop) })
+
+    await userEvent.click(panel().getByRole('button', { name: 'Add a note to the turn' }))
+    await userEvent.type(noteBox('the turn'), 'spot the mirror')
+    await userEvent.click(inTheDialog('the turn', 'Save'))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
 
     await userEvent.click(savedLoop('the turn'))
 
-    expect(noteField()).toHaveValue('')
+    expect(theNoteOn('the turn')).toHaveTextContent('spot the mirror')
   })
 
-  it('keeps a note typed with a new loop', async () => {
+  it('changes the note over the clip at once, for the loop that is open', async () => {
     aWindow({ wide: true })
-    aReadyClip({ seconds: 12 })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
 
-    await userEvent.type(nameField(), 'chasse')
-    await userEvent.type(noteField(), 'watch footwork')
-    await userEvent.click(saveControl())
+    await userEvent.click(savedLoop('chasse'))
+    await userEvent.click(panel().getByRole('button', { name: 'Edit the note on chasse' }))
+    await userEvent.type(noteBox('chasse'), ', small steps')
+    await userEvent.click(inTheDialog('chasse', 'Save'))
+
+    expect(theNoteOn('chasse')).toHaveTextContent('watch footwork, small steps')
+  })
+
+  it('saves with Enter', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+    await userEvent.click(panel().getByRole('button', { name: 'Edit the note on chasse' }))
+    await userEvent.clear(noteBox('chasse'))
+    await userEvent.type(noteBox('chasse'), 'spot the mirror{Enter}')
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(theNoteOn('chasse')).toHaveTextContent('spot the mirror')
+  })
+
+  it('takes the note off when it is emptied and saved', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+    await userEvent.click(panel().getByRole('button', { name: 'Edit the note on chasse' }))
+    await userEvent.clear(noteBox('chasse'))
+    await userEvent.click(inTheDialog('chasse', 'Save'))
+
+    expect(aNoteOverTheClip()).toBeNull()
+    expect(
+      panel().getByRole('button', { name: 'Add a note to chasse' }),
+    ).toBeInTheDocument()
+  })
+
+  it('leaves the note as it was on Cancel', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(panel().getByRole('button', { name: 'Edit the note on chasse' }))
+    await userEvent.type(noteBox('chasse'), ', small steps')
+    await userEvent.click(inTheDialog('chasse', 'Cancel'))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await userEvent.click(panel().getByRole('button', { name: 'Edit the note on chasse' }))
+
+    expect(noteBox('chasse')).toHaveValue('watch footwork')
+  })
+
+  it('leaves the note as it was on Escape', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(panel().getByRole('button', { name: 'Edit the note on chasse' }))
+    await userEvent.type(noteBox('chasse'), ', small steps{Escape}')
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    await userEvent.click(savedLoop('chasse'))
+
+    expect(theNoteOn('chasse')).toHaveTextContent(/^chasse\s*watch footwork$/)
+  })
+
+  /* The keys the player answers to are letters a note is made of */
+  it('keeps what is typed in it from the player’s keys', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(panel().getByRole('button', { name: 'Edit the note on chasse' }))
+    await userEvent.type(noteBox('chasse'), ' fast feet, slow arms')
+
+    expect(
+      screen.getByRole('button', { name: 'Isolate the video' }),
+    ).toBeInTheDocument()
+    expect(savedEntries()).toEqual(['chasse0:03 - 0:07 · 1x'])
+  })
+
+  /* Only the note goes into Drive: a loop being changed in the player stays
+     as it was stored, and stays unsaved */
+  it('writes only the note, not the loop in the player', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+    await userEvent.click(screen.getByRole('button', { name: 'Much slower' }))
+    await userEvent.click(panel().getByRole('button', { name: 'Edit the note on chasse' }))
+    await userEvent.type(noteBox('chasse'), ', small steps')
+    await userEvent.click(inTheDialog('chasse', 'Save'))
+
+    expect(savedEntries()).toEqual(['chasse0:03 - 0:07 · 1x'])
+    expect(panel().getByText('unsaved')).toBeInTheDocument()
+  })
+
+  it('stays on a loop that is updated', async () => {
+    aWindow({ wide: true })
+    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
+
+    await userEvent.click(savedLoop('chasse'))
+    await userEvent.click(screen.getByRole('button', { name: 'Much slower' }))
+    await userEvent.click(updateControl())
     await userEvent.click(savedLoop('chasse'))
 
     expect(theNoteOn('chasse')).toHaveTextContent('watch footwork')
   })
 
-  it('empties the field once the loop is saved', async () => {
-    aWindow({ wide: true })
-    aReadyClip({ seconds: 12 })
-
-    await userEvent.type(noteField(), 'watch footwork')
-    await userEvent.click(saveControl())
-
-    expect(noteField()).toHaveValue('')
-  })
-
-  it('saves from the note field with Enter, as from the name field', async () => {
-    aWindow({ wide: true })
-    aReadyClip({ seconds: 12 })
-
-    await userEvent.type(noteField(), 'watch footwork{Enter}')
-
-    expect(savedEntries()).toEqual(['Loop 10:00 - 0:12 · 1x'])
-  })
-
-  it('writes a changed note over the open loop’s', async () => {
-    aWindow({ wide: true })
-    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
-
-    await userEvent.click(savedLoop('chasse'))
-    await userEvent.clear(noteField())
-    await userEvent.type(noteField(), 'spot the mirror')
-    await userEvent.click(updateControl())
-    await userEvent.click(savedLoop('chasse'))
-
-    expect(theNoteOn('chasse')).toHaveTextContent('spot the mirror')
-  })
-
-  it('marks the open loop unsaved once its note changes', async () => {
-    aWindow({ wide: true })
-    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
-
-    await userEvent.click(savedLoop('chasse'))
-
-    expect(panel().queryByText('unsaved')).not.toBeInTheDocument()
-
-    await userEvent.type(noteField(), ', small steps')
-
-    expect(panel().getByText('unsaved')).toBeInTheDocument()
-  })
-
-  it('takes the note off when the field is emptied and the loop updated', async () => {
-    aWindow({ wide: true })
-    aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
-
-    await userEvent.click(savedLoop('chasse'))
-    await userEvent.clear(noteField())
-    await userEvent.click(updateControl())
-    await userEvent.click(savedLoop('chasse'))
-
-    expect(aNoteOverTheClip()).toBeNull()
-    expect(noteField()).toHaveValue('')
-  })
-
   /* A phone neither shows nor writes a note yet, but it can still correct a
      loop that has one, and that must not cost the loop its note. */
-  it('keeps the note of a loop updated on a phone', async () => {
+  it('stays on a loop updated on a phone', async () => {
     const browserWindow = aWindow({ wide: false })
     aReadyClip({ seconds: 12, ...withSections(aNotedLoop) })
 
