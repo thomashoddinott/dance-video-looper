@@ -306,6 +306,68 @@ function LoopNote({ loop }) {
   )
 }
 
+/* #127. A speech bubble, with lines in it when there is a note to read */
+const NoteIcon = ({ noted }) => (
+  <Glyph size="h-5 w-5" outline>
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    {noted && (
+      <>
+        <path d="M7 8h10" />
+        <path d="M7 12h6" />
+      </>
+    )}
+  </Glyph>
+)
+
+/* #127. The small window a row's bubble opens: the note to write or change,
+   Enter or Save to keep it, Escape, Cancel or a click outside to leave it */
+function NoteWindow({ loop, onSave, onClose }) {
+  const [draft, setDraft] = useState(loop.note ?? '')
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-label={`Note on ${loop.name}`}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          event.stopPropagation()
+          if (event.key === 'Escape') onClose()
+        }}
+        className="w-full max-w-sm rounded-2xl bg-panel p-5 shadow-lg ring-1 ring-ink/10"
+      >
+        <p className="text-[10px] font-bold uppercase tracking-widest text-ink/50">{loop.name}</p>
+        <textarea
+          autoFocus
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return
+            event.preventDefault()
+            onSave(draft)
+          }}
+          rows={3}
+          placeholder="Note"
+          aria-label="Note"
+          className="mt-2 w-full resize-none rounded-lg bg-[#f6e7a1]/60 px-3 py-2.5 text-sm text-ink outline-none placeholder:text-ink/40"
+        />
+        <div className="mt-3 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm font-semibold text-ink/60 hover:text-ink">
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => onSave(draft)}
+            className="rounded-lg bg-gradient-to-br from-accent to-accent-2 px-4 py-2 text-sm font-semibold text-on-accent active:scale-95"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const CloseIcon = () => (
   <Glyph size="h-5 w-5" outline>
     <path d="M6 6l12 12" />
@@ -866,9 +928,8 @@ function Player({
   const [saved, setSaved] = useState(clip.savedLoops ?? [])
   const [chain, setChain] = useState([])
   const [name, setName] = useState('')
-  /* #127. What the open loop's note will be: filled from it when it is
-     opened, since a note is tweaked more often than it is replaced. */
-  const [note, setNote] = useState('')
+  /* #127. Whose note is open in the small window its row opens */
+  const [notingId, setNotingId] = useState(null)
   const [nextId, setNextId] = useState((clip.savedLoops?.length ?? 0) + 1)
   /* Which saved loop the controls are currently *on*. Set only by opening one
      from the list, and let go by every write (#71). Saving used to set it too,
@@ -1385,8 +1446,7 @@ function Player({
     (editing.a !== loop.a ||
       editing.b !== loop.b ||
       editing.speed !== speed ||
-      editing.name !== willName ||
-      (editing.note ?? '') !== note.trim())
+      editing.name !== willName)
 
   /* After every write, back to the way a clip opens: the whole clip framed,
      nothing open, nothing ticked, nothing typed — so the next Save is a new
@@ -1398,13 +1458,18 @@ function Player({
     setEditingId(null)
     setChain([])
     setName('')
-    setNote('')
   }
 
-  /* #127. An empty note is no note, so a cleared field takes it off */
-  const withNote = (item) => {
-    const { note: _dropped, ...rest } = item
-    return note.trim() ? { ...rest, note: note.trim() } : rest
+  /* #127. Only the note, written from the loop's row; an empty one is none */
+  const writeNote = (id, typed) => {
+    setSaved(
+      saved.map((item) => {
+        if (item.id !== id) return item
+        const { note: _dropped, ...rest } = item
+        return typed.trim() ? { ...rest, note: typed.trim() } : rest
+      }),
+    )
+    setNotingId(null)
   }
 
   const saveLoop = () => {
@@ -1414,7 +1479,7 @@ function Player({
     setSaved(
       saved.map((item) =>
         item.id === editing.id
-          ? withNote({ ...item, name: willName, a: loop.a, b: loop.b, speed })
+          ? { ...item, name: willName, a: loop.a, b: loop.b, speed }
           : item,
       ),
     )
@@ -1431,13 +1496,13 @@ function Player({
   const saveAsNew = () => {
     if (halfSet) return
 
-    const added = withNote({
+    const added = {
       id: nextId,
       name: name.trim() || `Loop ${saved.length + 1}`,
       a: loop.a,
       b: loop.b,
       speed,
-    })
+    }
 
     setSaved([...saved, added])
     setNextId(nextId + 1)
@@ -1624,7 +1689,6 @@ function Player({
        the same thing without being in the way. It also means whatever was
        half-typed before you tapped the row cannot quietly rename it. */
     setName('')
-    setNote(item.note ?? '')
     scrub(item.a)
   }
 
@@ -1699,18 +1763,6 @@ function Player({
           {editing ? 'Update' : 'Save'}
         </button>
       </div>
-
-      {/* #127. Under the name, on a wide screen only for now: the note is
-          shown over the clip there and nowhere else. */}
-      {columns && (
-        <input
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-          placeholder="Note"
-          aria-label="Loop note"
-          className="mt-2 w-full rounded-lg bg-ink/10 px-3 py-2.5 text-sm text-ink outline-none placeholder:text-ink/40"
-        />
-      )}
 
       {/* Says which loop is about to be written over, by the name it is
           still stored under — the field above may already be showing a
@@ -1798,6 +1850,18 @@ function Player({
                 unsaved
               </span>
             )}
+            {/* #127. Third from the right: a bubble, with lines in it once
+                the loop has a note, opening a small window to write it */}
+            {columns && (
+              <button
+                type="button"
+                aria-label={item.note ? `Edit the note on ${item.name}` : `Add a note to ${item.name}`}
+                onClick={() => setNotingId(item.id)}
+                className={`rounded p-1.5 hover:text-ink ${item.note ? 'text-ink/70' : 'text-ink/40'}`}
+              >
+                <NoteIcon noted={!!item.note} />
+              </button>
+            )}
             {/* #123, as picked at the gate: each saved loop sends itself */}
             <button
               type="button"
@@ -1819,6 +1883,14 @@ function Player({
           </li>
         ))}
       </ul>
+
+      {saved.some((item) => item.id === notingId) && (
+        <NoteWindow
+          loop={saved.find((item) => item.id === notingId)}
+          onSave={(typed) => writeNote(notingId, typed)}
+          onClose={() => setNotingId(null)}
+        />
+      )}
     </div>
   )
 

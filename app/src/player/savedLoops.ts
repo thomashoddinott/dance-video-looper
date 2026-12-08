@@ -105,20 +105,6 @@ export const nameToKeep = ({
   readonly saved: readonly SavedLoop[]
 }) => typed.trim() || editing?.name || nextLoopName(saved)
 
-/* #127. The note a write keeps, which reads the field the other way round from
-   the name. The field holds the open loop's note as a value, not a
-   placeholder, because a note is added to more often than it is replaced — so
-   `null`, nothing typed since the loop was opened, means the note it had, and
-   an emptied field means no note at all. A field of spaces is empty here as it
-   is for the name. */
-export const noteToKeep = ({
-  typed,
-  editing,
-}: {
-  readonly typed: string | null
-  readonly editing: SavedLoop | null
-}) => (typed ?? editing?.note ?? '').trim()
-
 /* Whether the open entry and the player have parted company — the loop on the
    sliders is no longer the loop in Drive.
 
@@ -127,26 +113,30 @@ export const noteToKeep = ({
    comparison because it is saved with the rest (BR-09 for the speed, BR-10 for
    the name): a rename with the boundaries untouched is still a write worth
    making, and an Update that looked idle would be indistinguishable from one
-   that had already happened.
-
-   The note too (#127), for the name's reason: it is saved with the rest, so a
-   changed one is a write worth making. An entry with no note and an empty one
-   agree, because no note is how an empty one is written. */
+   that had already happened. */
 export const unwritten = ({
   entry,
   loop,
   speed,
   name,
-  note,
 }: {
   readonly entry: SavedLoop
   readonly loop: Loop
   readonly speed: number
   readonly name: string
-  readonly note: string
 }) =>
   entry.a !== loop.a ||
   entry.b !== loop.b ||
   entry.speed !== speed ||
-  entry.name !== name ||
-  (entry.note ?? '') !== note
+  entry.name !== name
+
+/* #127. A loop with a note written on it from its own row: the loop exactly as
+   stored, so a note never carries the sliders' unsaved changes with it, and
+   only its note changed. An empty one is written as none, which is how
+   `loops.json` holds a loop with no note. */
+export const withNote = (entry: SavedLoop, typed: string): SavedLoop => {
+  const note = typed.trim()
+  const { id, name, a, b, speed } = entry
+
+  return note === '' ? { id, name, a, b, speed } : { id, name, a, b, speed, note }
+}
