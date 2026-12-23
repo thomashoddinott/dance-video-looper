@@ -64,8 +64,10 @@ done.
 - His corrections about how he uses the app win. Drop whatever was built on the
   wrong fact.
 - A point that does not apply to the app: skip it, write nothing.
-- When a point is talked through, show the draft case study in the CLI as a code
-  block. Write it into the file only on his yes, then reopen it in Typora.
+- When a point is talked through, show the draft case study in the CLI exactly as
+  it will go in: the green `diff` block from `docs/learning-ddd/CLAUDE.md`, every
+  line prefixed `+ `. Write it into the file only on his yes, then reopen it in
+  Typora.
 - Anything he puts off the record stays out of the file.
 
 ## The PR

@@ -16,6 +16,10 @@ for a chapter is the `digest-ddd-book` skill.
 - H3 per summary point, six maximum. The point's facts as bullets beneath it.
 - H4 "Case study" under an H3 only where the point applies to the app. Where it
   does not apply, nothing is written.
+- The case study's body is a `diff` code block with every line prefixed `+ `, so
+  GitHub shades it green. Markdown does not render inside it: bullets stay as
+  `- `, nested bullets and wrapped lines are indented, and a diagram goes in as
+  plain lines.
 - A case study is worked through in the CLI first: questions to Thomas, one at a
   time, back and forth. It goes into the markdown only after that.
 - Diagrams: images inserted into the markdown.
