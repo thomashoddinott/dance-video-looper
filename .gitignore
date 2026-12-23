@@ -18,6 +18,11 @@ dist/
 # Scratch planning notes: they live inside a worktree and die with it.
 PLAN.md
 
+# The book being worked through (#134) and the annotations pulled from it stay
+# local: the PDF is a copyrighted text, and the extracted highlights quote it.
+# Only the notes written from it are tracked.
+docs/learning-ddd/book
+
 .env
 .env.local
 .env.*.local
