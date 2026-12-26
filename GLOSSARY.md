@@ -58,4 +58,3 @@ context.
 
 - `app/src` still says *library* for the clips screen and what it holds.
 - `app/src` still says *demo* for the showcase.
-- The Loop Finder still says *bar* for an 8 count, and *group* for joined ones.
