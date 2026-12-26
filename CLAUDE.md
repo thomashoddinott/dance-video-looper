@@ -48,6 +48,14 @@ was never drawn — flag it and carry on.
 The existing artefacts under `docs/` are the format. Follow them; don't invent a
 new one. Artefacts are written in **English**.
 
+## Language
+
+The app's words are defined in `GLOSSARY.md`: a trial of domain-driven design's
+ubiquitous language. Read it before planning or reviewing a feature, writing a ticket,
+use case or story, or naming anything in the interface or the code. Use its words. When
+a new concept has no word there, or a word does not fit, ask Thomas and update the
+glossary in the same PR.
+
 ## Dev Cycle Flow
 
 Every ticket carries a checkable Definition of Done — the acceptance criteria the

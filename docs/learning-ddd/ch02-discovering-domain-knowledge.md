@@ -144,6 +144,6 @@ My 2 cents, stories are easier to review. Gherkin seems like a PITA to hand over
 
 ### Exercise
 
-- [ ] Write `GLOSSARY.md` in the repo root: the app's ubiquitous language.
-- [ ] Point `CLAUDE.md` at it: all naming goes through the glossary.
+- [x] Write `GLOSSARY.md` in the repo root: the app's ubiquitous language.
+- [x] Point `CLAUDE.md` at it: all naming goes through the glossary.
 - [ ] Sweep the repo: complete the glossary, then rename code and docs to match.
