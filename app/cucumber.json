@@ -1,0 +1,7 @@
+{
+  "default": {
+    "paths": ["features/**/*.feature"],
+    "import": ["features/steps/**/*.ts"],
+    "format": ["pretty", "html:cucumber-report.html"]
+  }
+}

@@ -1,0 +1,51 @@
+name: Cucumber (spike)
+
+# Runs only on the spike's own PR: this file exists on that branch alone.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scenarios:
+    name: Scenarios
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Run the scenarios
+        shell: bash
+        run: npm run --silent cucumber | tee cucumber.txt
+
+      # The same output on the run's summary page, so it reads without opening a log.
+      - name: Put the result on the summary page
+        if: always()
+        run: |
+          {
+            echo '## Loop Finder scenarios'
+            echo '```'
+            cat cucumber.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the HTML report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cucumber-report
+          path: app/cucumber-report.html

@@ -28,3 +28,6 @@ docs/learning-ddd/book
 .env.*.local
 .DS_Store
 *.log
+
+# Cucumber writes its HTML report here on every run (spike).
+app/cucumber-report.html
