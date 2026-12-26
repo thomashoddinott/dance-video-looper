@@ -37,7 +37,7 @@ export type LoopsHandle = {
   readonly update: (clipId: string, loop: SavedLoop) => Promise<boolean>
   readonly remove: (clipId: string, id: string) => Promise<boolean>
   /* #121: several new loops in one write, so they land together or not at
-     all. The Loop Finder's bars, which a failure part way would leave half
+     all. The Loop Finder's loops, which a failure part way would leave half
      kept. */
   readonly saveAll: (clipId: string, loops: readonly SavedLoop[]) => Promise<boolean>
 }

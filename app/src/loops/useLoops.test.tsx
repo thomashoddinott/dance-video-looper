@@ -291,12 +291,12 @@ describe('saving a loop', () => {
 /* #30. Same path as a save — write first, then show — and the same two things
    worth pinning: what actually went into Drive, and that a refusal leaves the
    entry the dancer was correcting exactly as it was. */
-/* #121. The Loop Finder keeps all its bars at once, so they go in one write:
+/* #121. The Loop Finder keeps all its 8 counts at once, so they go in one write:
    a clip half cut into loops, with the rest lost to a failure part way, would
    be worse than either all of them or none. */
 describe('saving several loops at once', () => {
   it('puts them all in Drive in one write, in order, and then in the list', async () => {
-    const bars = [getLoop({ id: 'bar-1' }), getLoop({ id: 'bar-2' }), getLoop({ id: 'bar-3' })]
+    const eightCounts = [getLoop({ id: '8-count-1' }), getLoop({ id: '8-count-2' }), getLoop({ id: '8-count-3' })]
     const api = holding({})
 
     const { result } = renderLoops(api)
@@ -304,25 +304,25 @@ describe('saving several loops at once', () => {
     await waitFor(() => {
       expect(api.readJson).toHaveBeenCalled()
     })
-    await result.current.saveAll(A_CLIP, bars)
+    await result.current.saveAll(A_CLIP, eightCounts)
 
     expect(api.writeJson).toHaveBeenCalledTimes(1)
-    expect(bodyWritten(api).clips).toEqual({ [A_CLIP]: bars })
+    expect(bodyWritten(api).clips).toEqual({ [A_CLIP]: eightCounts })
     await waitFor(() => {
-      expect(result.current.loops.clips).toEqual({ [A_CLIP]: bars })
+      expect(result.current.loops.clips).toEqual({ [A_CLIP]: eightCounts })
     })
   })
 
   it('adds to the loops the clip already has', async () => {
     const mine = getLoop({ id: 'mine' })
-    const bar = getLoop({ id: 'bar-1' })
+    const eightCount = getLoop({ id: '8-count-1' })
     const api = holding({ [A_CLIP]: [mine] })
 
     const { result } = renderLoops(api)
 
-    await result.current.saveAll(A_CLIP, [bar])
+    await result.current.saveAll(A_CLIP, [eightCount])
 
-    expect(bodyWritten(api).clips).toEqual({ [A_CLIP]: [mine, bar] })
+    expect(bodyWritten(api).clips).toEqual({ [A_CLIP]: [mine, eightCount] })
   })
 
   it('adds none of them and says so when the write fails', async () => {

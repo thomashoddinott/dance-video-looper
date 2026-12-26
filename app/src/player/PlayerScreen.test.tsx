@@ -1119,7 +1119,7 @@ describe('changing the speed with the up and down arrows', () => {
 /* #115. Every key the player answers to, in a box in the corner. Desktop
    first, like the other experiments, and gone with everything else in zen. */
 /* #121. The Loop Finder: find one 8 count by hand, and the clip is cut into
-   bars from it, to try one at a time, join and save. Desktop first, like the
+   8 counts from it, to try one at a time, join and save. Desktop first, like the
    other experiments, and a mode of its own while it is on. */
 const finderPill = () => screen.queryByRole('button', { name: 'Loop Finder' })
 const finderPanel = () => screen.queryByRole('group', { name: 'Loop Finder' })
@@ -1208,7 +1208,7 @@ describe('the Loop Finder', () => {
   })
 })
 
-/* The first enter is the 1 the bars start from; with the finder over N, each
+/* The first enter is the 1 the 8 counts start from; with the finder over N, each
    of the next N ends an 8 count, and one 8 count is their average. */
 describe('finding the 8 count in the Loop Finder', () => {
   const confirm = () => within(finderPanel()!).getByRole('button', { name: 'Confirm' })
@@ -1287,10 +1287,10 @@ describe('finding the 8 count in the Loop Finder', () => {
   })
 })
 
-/* Once the 8 count is confirmed, the slider is the bars: every whole bar from
+/* Once the 8 count is confirmed, the slider is the 8 counts: every whole 8 count from
    the first 1, to try one at a time, join across the lines between them, and
    reach past with the wiggle. Here the first 1 is at 1s and an 8 count lasts
-   3.5s, so a 26s clip holds seven bars, the last ending at 25.5s. */
+   3.5s, so a 26s clip holds seven 8 counts, the last ending at 25.5s. */
 const aCountFound = (loops: LoopOptions = {}) => {
   const clip = aClipInTheFinder({ seconds: 26, ...loops })
   clip.currentTime = 1
@@ -1302,10 +1302,10 @@ const aCountFound = (loops: LoopOptions = {}) => {
   return clip
 }
 
-const aBar = (name: string) => screen.queryByRole('button', { name })
+const anEightCount = (name: string) => screen.queryByRole('button', { name })
 
-describe('the bars in the Loop Finder', () => {
-  const barsOnTheSlider = () => screen.getAllByRole('button', { name: /^Bars? \d/ })
+describe('the 8 counts in the Loop Finder', () => {
+  const eightCountsOnTheSlider = () => screen.getAllByRole('button', { name: /^8 counts? \d/ })
 
   const runOn = (clip: HTMLVideoElement, seconds: number) => {
     clip.currentTime = seconds
@@ -1314,23 +1314,23 @@ describe('the bars in the Loop Finder', () => {
     })
   }
 
-  it('lays every whole bar from the first 1 on the slider, in place of A and B', () => {
+  it('lays every whole 8 count from the first 1 on the slider, in place of A and B', () => {
     aCountFound()
 
-    expect(barsOnTheSlider()).toHaveLength(7)
-    expect(aBar('Bar 1')).toBeInTheDocument()
+    expect(eightCountsOnTheSlider()).toHaveLength(7)
+    expect(anEightCount('8 count 1')).toBeInTheDocument()
     expect(screen.queryByRole('slider', { name: 'Loop start' })).not.toBeInTheDocument()
   })
 
-  /* At 50%, a quarter of a bar each way: bar 2, 4.5s to 8s, loops from 3.625s
+  /* At 50%, a quarter of an 8 count each way: 8 count 2, 4.5s to 8s, loops from 3.625s
      to 8.875s. */
-  it('loops a bar clicked, from its lead-in to its run-on, and plays it', () => {
+  it('loops an 8 count clicked, from its lead-in to its run-on, and plays it', () => {
     vi.useFakeTimers()
     const clip = aCountFound()
 
-    fireEvent.click(aBar('Bar 2')!)
+    fireEvent.click(anEightCount('8 count 2')!)
 
-    expect(aBar('Bar 2')).toHaveAttribute('aria-pressed', 'true')
+    expect(anEightCount('8 count 2')).toHaveAttribute('aria-pressed', 'true')
     expect(clip.currentTime).toBe(3.625)
     expect(clip.paused).toBe(false)
 
@@ -1341,7 +1341,7 @@ describe('the bars in the Loop Finder', () => {
   it('moves the loop being tried with the wiggle', () => {
     vi.useFakeTimers()
     const clip = aCountFound()
-    fireEvent.click(aBar('Bar 2')!)
+    fireEvent.click(anEightCount('8 count 2')!)
     fireEvent.play(clip)
 
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Wiggle' }), {
@@ -1364,30 +1364,30 @@ describe('the bars in the Loop Finder', () => {
     expect(finderPanel()).toHaveTextContent('in 8 · out 1')
   })
 
-  it('joins two bars across the line between them, and splits them again', () => {
+  it('joins two 8 counts across the line between them, and splits them again', () => {
     aCountFound()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Join bars 2 and 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Join 8 counts 2 and 3' }))
 
-    expect(aBar('Bars 2–3')).toBeInTheDocument()
-    expect(aBar('Bar 2')).not.toBeInTheDocument()
-    expect(barsOnTheSlider()).toHaveLength(6)
+    expect(anEightCount('8 counts 2–3')).toBeInTheDocument()
+    expect(anEightCount('8 count 2')).not.toBeInTheDocument()
+    expect(eightCountsOnTheSlider()).toHaveLength(6)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Split bars 2 and 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Split 8 counts 2 and 3' }))
 
-    expect(aBar('Bar 2')).toBeInTheDocument()
-    expect(barsOnTheSlider()).toHaveLength(7)
+    expect(anEightCount('8 count 2')).toBeInTheDocument()
+    expect(eightCountsOnTheSlider()).toHaveLength(7)
   })
 
-  it('loops the joined bars as one, reaching past both ends', () => {
+  it('loops the joined 8 counts as one, reaching past both ends', () => {
     vi.useFakeTimers()
     const clip = aCountFound()
-    fireEvent.click(aBar('Bar 2')!)
+    fireEvent.click(anEightCount('8 count 2')!)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Join bars 2 and 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Join 8 counts 2 and 3' }))
     runOn(clip, 8.9)
 
-    expect(aBar('Bars 2–3')).toHaveAttribute('aria-pressed', 'true')
+    expect(anEightCount('8 counts 2–3')).toHaveAttribute('aria-pressed', 'true')
     expect(clip.currentTime).toBe(8.9)
 
     runOn(clip, 12.375)
@@ -1405,7 +1405,7 @@ describe('the bars in the Loop Finder', () => {
   })
 })
 
-/* One loop per group, named by its bars, at 1x whatever the player's speed:
+/* Every loop on the slider, named by its 8 counts, at 1x whatever the player's speed:
    only the times are kept. */
 describe('saving the Loop Finder\'s loops', () => {
   const save = () => screen.getByRole('button', { name: /^Save \d+ loops$/ })
@@ -1413,14 +1413,14 @@ describe('saving the Loop Finder\'s loops', () => {
   it('offers to save as many loops as there are on the slider', () => {
     aCountFound()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Join bars 2 and 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Join 8 counts 2 and 3' }))
 
     expect(save()).toHaveAccessibleName('Save 6 loops')
   })
 
-  it('writes one loop per group, named by its bars, at 1x, and closes', async () => {
+  it('writes every loop on the slider, named by its 8 counts, at 1x, and closes', async () => {
     aCountFound()
-    fireEvent.click(screen.getByRole('button', { name: 'Join bars 2 and 3' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Join 8 counts 2 and 3' }))
     fireEvent.click(screen.getByRole('button', { name: 'Slower' }))
     fireEvent.click(screen.getByRole('button', { name: 'Slower' }))
 
@@ -1434,12 +1434,12 @@ describe('saving the Loop Finder\'s loops', () => {
     const entries = savedEntries()
 
     expect(entries.map((entry) => entry?.replace(/\d:\d\d.*/, ''))).toEqual([
-      'Bar 1',
-      'Bars 2–3',
-      'Bar 4',
-      'Bar 5',
-      'Bar 6',
-      'Bar 7',
+      '8 count 1',
+      '8 counts 2–3',
+      '8 count 4',
+      '8 count 5',
+      '8 count 6',
+      '8 count 7',
     ])
     expect(entries.every((entry) => entry?.endsWith('· 1x'))).toBe(true)
   })
@@ -1452,7 +1452,7 @@ describe('saving the Loop Finder\'s loops', () => {
     await waitFor(() => {
       expect(finderPanel()).toHaveTextContent(A_REFUSAL)
     })
-    expect(aBar('Bar 1')).toBeInTheDocument()
+    expect(anEightCount('8 count 1')).toBeInTheDocument()
   })
 })
 
