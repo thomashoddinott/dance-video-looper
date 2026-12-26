@@ -141,3 +141,9 @@ pages 47–58. Margin notes: the reader's annotations, paraphrased.
 >   to a function call.
 
 My 2 cents, stories are easier to review. Gherkin seems like a PITA to hand over to a client **yet the integration with Cucumber could be a winning factor**
+
+### Exercise
+
+- [ ] Write `GLOSSARY.md` in the repo root: the app's ubiquitous language.
+- [ ] Point `CLAUDE.md` at it: all naming goes through the glossary.
+- [ ] Sweep the repo: complete the glossary, then rename code and docs to match.
