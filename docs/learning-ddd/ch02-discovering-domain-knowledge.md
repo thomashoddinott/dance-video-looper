@@ -69,7 +69,7 @@ pages 47–58. Margin notes: the reader's annotations, paraphrased.
 >     tell whether joined 8 counts make a figure.
 >   - Routine: the whole choreography, several figures.
 > - Synonym: "demo" in the code, "showcase" in the notes. Keep showcase.
-> - Result: "Bar 1" → "8 count 1"; "Bars 2–3" → "8 counts 2–3". Not renamed yet.
+> - Result: "Bar 1" → "8 count 1"; "Bars 2–3" → "8 counts 2–3". Renamed.
 
 ### A model is a simplification with a purpose; the language is a model of the business domain
 

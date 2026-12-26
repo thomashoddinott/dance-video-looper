@@ -18,18 +18,18 @@ export type Counting = {
   readonly onConfirm: () => void
 }
 
-/* The 8 count found, cut into bars on the slider. */
+/* The 8 count found, cut into 8 counts on the slider. */
 export type Cutting = {
   readonly kind: 'cutting'
   /* The 8 count, as length and tempo */
   readonly reading: string
-  /* How far each loop reaches past its bars, as a percentage of a bar */
+  /* How far each loop reaches past its 8 counts, as a percentage of an 8 count */
   readonly wiggle: number
   /* The counts that reaches either side, as a dancer counts them */
   readonly reached: { readonly before: string; readonly after: string }
   readonly onWiggle: (wiggle: number) => void
   readonly onFindAgain: () => void
-  /* How many loops a save would write: one per group of bars */
+  /* How many loops a save would write: one per loop on the slider */
   readonly loops: number
   readonly writing: boolean
   /* What to tell the dancer about a save that did not land, as Saved loops

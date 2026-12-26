@@ -15,15 +15,15 @@ import { chainedSpan, inStartOrder } from './chain'
 import { ClipName } from './ClipName'
 import { useClipSource } from './clipSource'
 import { browserSendLoop } from './browserSendLoop'
+import { EightCountLane } from './EightCountLane'
 import { KeyMap } from './KeyMap'
-import { BarLane } from './BarLane'
 import {
-  barsFrom,
+  eightCountsFrom,
   bpmOf,
   type Count,
   countsReached,
-  type Group,
-  groupsOf,
+  type FoundLoop,
+  loopsFrom,
   pressed,
   spreadOf,
   WIGGLE,
@@ -113,7 +113,7 @@ const Glyph = ({
 )
 
 /* #121. The Loop Finder while it is on: the 8 count found (null until it is
-   confirmed), the loop being tried (by its first bar), the lines joined, and
+   confirmed), the loop being tried (by its first 8 count), the lines joined, and
    what the player was set to before, to go back to. */
 type Finder = {
   readonly before: {
@@ -559,7 +559,7 @@ function OpenedClip({
   const [finder, setFinder] = useState<Finder | null>(null)
   const [over, setOver] = useState(1)
   const [marks, setMarks] = useState<readonly number[]>([])
-  /* How far each of its loops reaches past its bars, as a percentage of one */
+  /* How far each of its loops reaches past its 8 counts, as a percentage of one */
   const [wiggle, setWiggle] = useState(WIGGLE)
 
   /* One seek in flight at a time, and the rest of the drag dropped rather than
@@ -1052,7 +1052,7 @@ function OpenedClip({
   }
 
   /* Enter while the finder counts, taken ahead of the A and B it sets any
-     other time. The first press is the 1 the bars start from, and B waits at
+     other time. The first press is the 1 the 8 counts start from, and B waits at
      the end of the clip until the last of `over` 8 counts is in; then the
      loop is all of them, to check by ear. */
   const finderEnter = (at: number) => {
@@ -1129,7 +1129,7 @@ function OpenedClip({
      ticked ones let go, so the next save is a new loop rather than the whole
      clip written over one. The playhead stays where it is, so the clip can be
      marked again as it plays. While the Loop Finder counts, its count starts
-     again; once it has its bars, there is no loop of A and B to undo. */
+     again; once it has its 8 counts, there is no loop of A and B to undo. */
   const escape = () => {
     if (zen) {
       setZen(false)
@@ -1151,47 +1151,47 @@ function OpenedClip({
 
   const escapeRef = useRef(escape)
 
-  /* The 8 count found, cut into bars from its first 1, and the bars as the
+  /* The 8 count found, cut into 8 counts from its first 1, and those as the
      loops they would be saved as. */
-  const bars =
+  const eightCounts =
     finder?.count && playback.kind === 'ready'
-      ? barsFrom(finder.count, playback.duration)
+      ? eightCountsFrom(finder.count, playback.duration)
       : []
-  const groupsWith = (joins: readonly number[], reach: number) =>
+  const foundWith = (joins: readonly number[], reach: number) =>
     finder?.count && playback.kind === 'ready'
-      ? groupsOf({
-          bars,
+      ? loopsFrom({
+          eightCounts,
           joins,
           length: finder.count.length,
           wiggle: reach,
           duration: playback.duration,
         })
       : []
-  const groups = groupsWith(finder?.joins ?? [], wiggle)
+  const found = foundWith(finder?.joins ?? [], wiggle)
 
   /* A loop tried: looped from its lead-in to its run-on, from the top */
-  const tryGroup = (group: Group) => {
+  const tryLoop = (loop: FoundLoop) => {
     if (finder === null) return
 
     setPlayback((held) =>
       held.kind === 'ready'
-        ? { ...held, loop: { a: group.a, b: group.b }, looping: true }
+        ? { ...held, loop: { a: loop.a, b: loop.b }, looping: true }
         : held,
     )
     setNextPoint('a')
-    setFinder({ ...finder, trying: group.first })
-    seekTo(group.a)
+    setFinder({ ...finder, trying: loop.first })
+    seekTo(loop.a)
     void surface.current?.play()
   }
 
   /* The loop being tried, after the joins or the reach change under it: the
-     one that now holds its first bar, which a join may have moved. */
+     one that now holds its first 8 count, which a join may have moved. */
   const keepTrying = (joins: readonly number[], reach: number) => {
     if (finder === null || finder.trying === null) return null
 
     const { trying } = finder
-    const now = groupsWith(joins, reach).find(
-      (group) => group.first <= trying && trying <= group.last,
+    const now = foundWith(joins, reach).find(
+      (loop) => loop.first <= trying && trying <= loop.last,
     )
 
     if (now) putLoop({ a: now.a, b: now.b })
@@ -1214,17 +1214,17 @@ function OpenedClip({
     if (finder !== null) keepTrying(finder.joins, next)
   }
 
-  /* One loop per group into Drive, in one write, named by its bars and at 1x
+  /* Every loop found into Drive, in one write, named by its 8 counts and at 1x
      whatever the player's speed: only the times are kept. Once Drive has them
      the finder closes, onto the way a clip opens, as after any save (#71). */
-  const saveGroups = () => {
-    if (finder === null || groups.length === 0 || loops.writing) return
+  const saveFound = () => {
+    if (finder === null || found.length === 0 || loops.writing) return
 
-    const kept = groups.map((group) => ({
+    const kept = found.map((loop) => ({
       id: crypto.randomUUID(),
-      name: group.name,
-      a: group.a,
-      b: group.b,
+      name: loop.name,
+      a: loop.a,
+      b: loop.b,
       speed: 1,
     }))
 
@@ -1812,10 +1812,10 @@ function OpenedClip({
               reached: countsReached(wiggle),
               onWiggle: changeWiggle,
               onFindAgain: findAgain,
-              loops: groups.length,
+              loops: found.length,
               writing: loops.writing,
               notice: loops.notice,
-              onSave: saveGroups,
+              onSave: saveFound,
             }
       }
     />
@@ -1824,14 +1824,14 @@ function OpenedClip({
   const loopRange = (
     <div role="group" aria-label="Loop range" hidden={column && !sliderShown}>
       {playback.kind === 'ready' && finder?.count ? (
-        <BarLane
+        <EightCountLane
           duration={playback.duration}
           time={time}
-          bars={bars}
-          groups={groups}
+          eightCounts={eightCounts}
+          loops={found}
           joins={finder.joins}
           trying={finder.trying}
-          onTry={tryGroup}
+          onTry={tryLoop}
           onJoin={toggleJoin}
           onSeek={seekTo}
         />

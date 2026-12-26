@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 
 import { formatDuration } from '../clips/format'
-import type { Bar, Group } from './loopFinder'
+import type { EightCount, FoundLoop } from './loopFinder'
 import { timeAt } from './loopRange'
 
 const percent = (seconds: number, duration: number) =>
@@ -9,18 +9,18 @@ const percent = (seconds: number, duration: number) =>
 
 const TIME = 'absolute -translate-x-1/2 text-sm tabular-nums text-ink/70'
 
-/* #121. The Loop Finder's bars, on the slider in place of A and B once its 8
+/* #121. The Loop Finder's 8 counts, on the slider in place of A and B once its 8
    count is found. Every loop is drawn grey and the one being tried in the
    finder's colour, with its lead-in and run-on shaded behind it. The line
-   between two bars joins them into one loop, and splits them again.
+   between two 8 counts joins them into one loop, and splits them again.
 
-   A tap on the track between the bars still moves the playhead, as it does on
-   the slider; the bars and the lines take their own taps first. */
-export function BarLane({
+   A tap on the track between the 8 counts still moves the playhead, as it does on
+   the slider; the 8 counts and the lines take their own taps first. */
+export function EightCountLane({
   duration,
   time,
-  bars,
-  groups,
+  eightCounts,
+  loops,
   joins,
   trying,
   onTry,
@@ -29,18 +29,18 @@ export function BarLane({
 }: {
   readonly duration: number
   readonly time: number
-  readonly bars: readonly Bar[]
-  readonly groups: readonly Group[]
-  /* k for the line between bar k and bar k + 1 */
+  readonly eightCounts: readonly EightCount[]
+  readonly loops: readonly FoundLoop[]
+  /* k for the line between 8 count k and 8 count k + 1 */
   readonly joins: readonly number[]
-  /* The first bar of the loop being tried, or null */
+  /* The first 8 count of the loop being tried, or null */
   readonly trying: number | null
-  readonly onTry: (group: Group) => void
+  readonly onTry: (loop: FoundLoop) => void
   readonly onJoin: (k: number) => void
   readonly onSeek: (seconds: number) => void
 }) {
   const track = useRef<HTMLDivElement>(null)
-  const active = groups.find((group) => group.first === trying) ?? null
+  const active = loops.find((loop) => loop.first === trying) ?? null
   const at = (seconds: number) => `${percent(seconds, duration)}%`
 
   return (
@@ -74,41 +74,41 @@ export function BarLane({
             style={{ left: at(active.a), width: at(active.b - active.a) }}
           />
         )}
-        {groups.map((group) => (
+        {loops.map((loop) => (
           <button
-            key={group.first}
+            key={loop.first}
             type="button"
-            aria-label={group.name}
-            aria-pressed={group === active}
+            aria-label={loop.name}
+            aria-pressed={loop === active}
             onPointerDown={(event) => event.stopPropagation()}
-            onClick={() => onTry(group)}
+            onClick={() => onTry(loop)}
             className={`absolute inset-y-1.5 overflow-hidden rounded text-[10px] font-semibold tabular-nums ${
-              group === active
+              loop === active
                 ? 'bg-finder text-white'
                 : 'bg-ink/20 text-ink/60 hover:bg-finder/40'
             }`}
             style={{
-              left: `calc(${at(group.start)} + 1px)`,
-              width: `calc(${at(group.end - group.start)} - 2px)`,
+              left: `calc(${at(loop.start)} + 1px)`,
+              width: `calc(${at(loop.end - loop.start)} - 2px)`,
             }}
           >
-            {group.label}
+            {loop.label}
           </button>
         ))}
-        {bars.slice(1).map((bar, k) => {
+        {eightCounts.slice(1).map((eightCount, k) => {
           const joined = joins.includes(k)
 
           return (
             <button
-              key={bar.start}
+              key={eightCount.start}
               type="button"
-              aria-label={`${joined ? 'Split' : 'Join'} bars ${k + 1} and ${k + 2}`}
+              aria-label={`${joined ? 'Split' : 'Join'} 8 counts ${k + 1} and ${k + 2}`}
               aria-pressed={joined}
               title={joined ? 'Split' : 'Join'}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={() => onJoin(k)}
               className="group absolute -inset-y-1.5 z-10 flex w-3 -translate-x-1/2 cursor-pointer justify-center"
-              style={{ left: at(bar.start) }}
+              style={{ left: at(eightCount.start) }}
             >
               {/* Joined, the line keeps only its ends, so a label across it reads */}
               {joined ? (

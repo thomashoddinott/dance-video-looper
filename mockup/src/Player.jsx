@@ -148,8 +148,8 @@ function groupsOf(bars, joins, { length }, wiggle, duration) {
     label: group.first === group.last ? `${group.first + 1}` : `${group.first + 1}–${group.last + 1}`,
     name:
       group.first === group.last
-        ? `Bar ${group.first + 1}`
-        : `Bars ${group.first + 1}–${group.last + 1}`,
+        ? `8 count ${group.first + 1}`
+        : `8 counts ${group.first + 1}–${group.last + 1}`,
   }))
 }
 
@@ -539,7 +539,7 @@ function LoopSlider({
             <button
               key={bar.start}
               type="button"
-              aria-label={`${joined(k) ? 'Split' : 'Join'} bars ${k + 1} and ${k + 2}`}
+              aria-label={`${joined(k) ? 'Split' : 'Join'} 8 counts ${k + 1} and ${k + 2}`}
               title={joined(k) ? 'Split' : 'Join'}
               aria-pressed={joined(k)}
               onPointerDown={(event) => event.stopPropagation()}
