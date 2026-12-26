@@ -140,4 +140,4 @@ pages 47–58. Margin notes: the reader's annotations, paraphrased.
 >   import them from `loopFinder.ts`. The rest of that file connects each Gherkin line
 >   to a function call.
 
-My 2 cents, stories are easier to review. Gherkin seems like a PITA to hand over to a client.
+My 2 cents, stories are easier to review. Gherkin seems like a PITA to hand over to a client **yet the integration with Cucumber could be a winning factor**
