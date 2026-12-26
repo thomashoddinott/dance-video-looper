@@ -107,3 +107,9 @@ pages 75–86. Margin notes: the reader's annotations, paraphrased.
 - Start it with the project. Each team keeps its own links up to date.
 - Can be kept as code with Context Mapper. Margin note: try it at work.
 - Limit: two contexts can be linked by more than one pattern at once.
+
+### Exercise
+
+- [ ] Try [Context Mapper](https://contextmapper.org/): write the app's context map from
+  the case study as code, and generate the diagram.
+- [ ] Then do the same for a work project. Keep it out of this repo, which is public.
