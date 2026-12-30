@@ -55,14 +55,43 @@ export const timeAt = ({
   readonly duration: number
 }) => ratioAt({ clientX, track }) * duration
 
-/* The one place a boundary moves. The drag, the arrow keys and Home/End all come
-   through here, so the floor and the clip's own bounds cannot be enforced on one
-   route and forgotten on another.
+/* #147. BR-18 and the clip's bounds, for a loop made from two raw numbers: a
+   press, a sum, a boundary parked at the end, a handle dragged. Every such loop
+   comes through here, so the rule cannot be kept on one route and dropped on
+   another, as the Loop Finder's own copy of it kept the floor and lost the clip
+   (#121).
 
-   The clip's bounds are applied last, and that ordering is the whole content of
-   the shorter-than-the-floor case: on a clip of 0.1 s the floor would push B out
-   past the end, and a clip you can see beats a rule about how long a loop should
-   be. */
+   When the two are closer than the floor, one of them gives way. B, unless told
+   otherwise: on most routes A is the press the dancer made. The clip's bounds
+   are applied last, and that ordering is the whole content of the
+   shorter-than-the-floor case: on a clip of 0.1 s the floor would push B out
+   past the end, and a clip you can see beats a rule about how long a loop
+   should be. */
+export const loopBetween = ({
+  a,
+  b,
+  duration,
+  yielding = 'b',
+}: {
+  readonly a: number
+  readonly b: number
+  readonly duration: number
+  readonly yielding?: Handle
+}): Loop => {
+  if (yielding === 'a') {
+    const end = clamp(b, 0, duration)
+
+    return { a: clamp(Math.min(a, end - MIN_LOOP), 0, duration), b: end }
+  }
+
+  const start = clamp(a, 0, duration)
+
+  return { a: start, b: clamp(Math.max(b, start + MIN_LOOP), 0, duration) }
+}
+
+/* The one place a boundary moves. The drag, the arrow keys and Home/End all come
+   through here. The handle in hand is the one that gives way, so it stops short
+   of the other rather than pushing it along. */
 export const movedTo = ({
   loop,
   handle,
@@ -75,5 +104,5 @@ export const movedTo = ({
   readonly duration: number
 }): Loop =>
   handle === 'a'
-    ? { ...loop, a: clamp(Math.min(seconds, loop.b - MIN_LOOP), 0, duration) }
-    : { ...loop, b: clamp(Math.max(seconds, loop.a + MIN_LOOP), 0, duration) }
+    ? loopBetween({ a: seconds, b: loop.b, duration, yielding: 'a' })
+    : loopBetween({ a: loop.a, b: seconds, duration })

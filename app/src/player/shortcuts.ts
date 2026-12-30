@@ -1,4 +1,4 @@
-import { type Handle, movedTo } from './loopRange'
+import { type Handle, loopBetween, movedTo } from './loopRange'
 import type { Loop } from './playback'
 
 /* BR-05. Every shortcut on this screen is a key a text field has a use for —
@@ -43,5 +43,5 @@ export const enterSets = ({
   readonly duration: number
 }): { readonly loop: Loop; readonly next: Handle } =>
   handle === 'a'
-    ? { loop: { a: seconds, b: duration }, next: 'b' }
+    ? { loop: loopBetween({ a: seconds, b: duration, duration }), next: 'b' }
     : { loop: movedTo({ loop, handle, seconds, duration }), next: 'a' }

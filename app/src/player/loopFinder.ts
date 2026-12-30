@@ -1,3 +1,5 @@
+import { loopBetween } from './loopRange'
+
 /* #121. The Loop Finder's arithmetic, apart from the screen that draws it.
 
    One 8 count is found by hand, as where its first 1 is and how long it lasts.
@@ -86,8 +88,7 @@ export const loopsFrom = ({
 
   return runs.map((run) => ({
     ...run,
-    a: Math.max(0, run.start - reach),
-    b: Math.min(duration, run.end + reach),
+    ...loopBetween({ a: run.start - reach, b: run.end + reach, duration }),
     ...named(run.first, run.last),
   }))
 }

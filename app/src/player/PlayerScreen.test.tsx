@@ -1268,6 +1268,17 @@ describe('finding the 8 count in the Loop Finder', () => {
     expect(confirm()).toBeEnabled()
   })
 
+  /* #147. The minimum loop would push B past the end of the clip, and the clip
+     wins, as it does on the slider. */
+  it('keeps B inside the clip when the 8 count closes within the minimum loop of the end', () => {
+    const clip = aClipInTheFinder({ seconds: 26 })
+
+    pressAt(clip, 25.9)
+    pressAt(clip, 25.95)
+
+    expect(boundary('Loop end')).toHaveAttribute('aria-valuenow', '26')
+  })
+
   it('starts the count again when the number of 8 counts changes', () => {
     const clip = aClipInTheFinder()
     pressAt(clip, 2)
@@ -1402,6 +1413,24 @@ describe('the 8 counts in the Loop Finder', () => {
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeEnabled()
     expect(boundary('Loop start')).toHaveAttribute('aria-valuenow', '1')
     expect(boundary('Loop end')).toHaveAttribute('aria-valuenow', '4.5')
+  })
+
+  /* #147. The 8 counts are framed again as the first 1 plus the 8 count times
+     how many there were, and one 8 count is the framed stretch shared out
+     between them: 25.2s over 3 multiplies back to a hair more than 25.2s. */
+  it('goes back to finding the 8 count without B passing the end of the clip', () => {
+    const clip = aClipInTheFinder({ seconds: 26 })
+    fireEvent.click(screen.getByRole('button', { name: 'More 8 counts' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More 8 counts' }))
+
+    for (const seconds of [0.8, 9.2, 17.6, 26]) {
+      clip.currentTime = seconds
+      press('Enter')
+    }
+    fireEvent.click(within(finderPanel()!).getByRole('button', { name: 'Confirm' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Find again' }))
+
+    expect(boundary('Loop end')).toHaveAttribute('aria-valuenow', '26')
   })
 })
 

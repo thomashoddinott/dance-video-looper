@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Loop } from './playback'
-import { MIN_LOOP, movedTo, timeAt, type Track } from './loopRange'
+import { loopBetween, MIN_LOOP, movedTo, timeAt, type Track } from './loopRange'
 
 const aLoop = ({ a = 0, b = 12 }: Partial<Loop> = {}): Loop => ({ a, b })
 
@@ -45,6 +45,40 @@ describe('where a pointer lands on the track', () => {
      There is no position to read yet, so the honest answer is the start. */
   it('reads as the start of the clip while the track has no width', () => {
     expect(timeAt({ clientX: 100, track: aTrack({ width: 0 }), duration: 12 })).toBe(0)
+  })
+})
+
+/* #147. BR-18 and the clip's bounds, for a loop made from two raw numbers: a
+   press, a sum, a boundary parked at the end. */
+describe('making a loop from an A and a B', () => {
+  it('keeps A and B where they were asked for when there is room', () => {
+    expect(loopBetween({ a: 2, b: 5, duration: 12 })).toEqual({ a: 2, b: 5 })
+  })
+
+  it('keeps B off A by the minimum loop', () => {
+    expect(loopBetween({ a: 2, b: 2.05, duration: 12 })).toEqual({
+      a: 2,
+      b: 2 + MIN_LOOP,
+    })
+  })
+
+  it('keeps both inside the clip', () => {
+    expect(loopBetween({ a: -1, b: 40, duration: 12 })).toEqual({ a: 0, b: 12 })
+  })
+
+  /* The Loop Finder's bug: the minimum loop pushed B out past the end. */
+  it('gives up the minimum loop rather than the clip near its end', () => {
+    expect(loopBetween({ a: 11.9, b: 11.95, duration: 12 })).toEqual({
+      a: 11.9,
+      b: 12,
+    })
+  })
+
+  it('stops A short of B instead when A is the one giving way', () => {
+    expect(loopBetween({ a: 11, b: 5, duration: 12, yielding: 'a' })).toEqual({
+      a: 5 - MIN_LOOP,
+      b: 5,
+    })
   })
 })
 

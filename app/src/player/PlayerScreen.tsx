@@ -32,7 +32,14 @@ import { LoopFinderPanel } from './LoopFinderPanel'
 import { LoopNote } from './LoopNote'
 import { linkFromA, loopFileName, type SendLoop } from './loopShare'
 import { KEY_TIMINGS, READOUT_FOR, repeatWhileHeld } from './keys'
-import { clamp, type Handle, MIN_LOOP, NUDGE, SCRUB_STEP } from './loopRange'
+import {
+  clamp,
+  type Handle,
+  loopBetween,
+  MIN_LOOP,
+  NUDGE,
+  SCRUB_STEP,
+} from './loopRange'
 import { LoopSlider } from './LoopSlider'
 import type { PlaybackSurface } from './playbackSurface'
 import {
@@ -1066,10 +1073,10 @@ function OpenedClip({
     setMarks(next)
 
     if (next.length === 1) {
-      putLoop({ a: at, b: playback.duration })
+      putLoop(loopBetween({ a: at, b: playback.duration, duration: playback.duration }))
       setNextPoint('b')
     } else if (next.length === over + 1) {
-      putLoop({ a: one, b: Math.max(at, one + MIN_LOOP) })
+      putLoop(loopBetween({ a: one, b: at, duration: playback.duration }))
       setNextPoint('a')
     }
 
@@ -1249,7 +1256,9 @@ function OpenedClip({
 
     const { one, length } = finder.count
 
-    putLoop({ a: one, b: one + length * over })
+    if (playback.kind === 'ready') {
+      putLoop(loopBetween({ a: one, b: one + length * over, duration: playback.duration }))
+    }
     setNextPoint('a')
     setMarks([])
     setFinder({ ...finder, count: null, trying: null, joins: [] })
