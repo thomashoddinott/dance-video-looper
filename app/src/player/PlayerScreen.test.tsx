@@ -1414,6 +1414,24 @@ describe('the 8 counts in the Loop Finder', () => {
     expect(boundary('Loop start')).toHaveAttribute('aria-valuenow', '1')
     expect(boundary('Loop end')).toHaveAttribute('aria-valuenow', '4.5')
   })
+
+  /* #147. The 8 counts are framed again as the first 1 plus the 8 count times
+     how many there were, and one 8 count is the framed stretch shared out
+     between them: 25.2s over 3 multiplies back to a hair more than 25.2s. */
+  it('goes back to finding the 8 count without B passing the end of the clip', () => {
+    const clip = aClipInTheFinder({ seconds: 26 })
+    fireEvent.click(screen.getByRole('button', { name: 'More 8 counts' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More 8 counts' }))
+
+    for (const seconds of [0.8, 9.2, 17.6, 26]) {
+      clip.currentTime = seconds
+      press('Enter')
+    }
+    fireEvent.click(within(finderPanel()!).getByRole('button', { name: 'Confirm' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Find again' }))
+
+    expect(boundary('Loop end')).toHaveAttribute('aria-valuenow', '26')
+  })
 })
 
 /* Every loop on the slider, named by its 8 counts, at 1x whatever the player's speed:

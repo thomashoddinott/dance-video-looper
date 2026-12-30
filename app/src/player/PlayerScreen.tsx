@@ -1256,7 +1256,9 @@ function OpenedClip({
 
     const { one, length } = finder.count
 
-    putLoop({ a: one, b: one + length * over })
+    if (playback.kind === 'ready') {
+      putLoop(loopBetween({ a: one, b: one + length * over, duration: playback.duration }))
+    }
     setNextPoint('a')
     setMarks([])
     setFinder({ ...finder, count: null, trying: null, joins: [] })
