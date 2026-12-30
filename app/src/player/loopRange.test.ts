@@ -73,6 +73,13 @@ describe('making a loop from an A and a B', () => {
       b: 12,
     })
   })
+
+  it('stops A short of B instead when A is the one giving way', () => {
+    expect(loopBetween({ a: 11, b: 5, duration: 12, yielding: 'a' })).toEqual({
+      a: 5 - MIN_LOOP,
+      b: 5,
+    })
+  })
 })
 
 /* BR-18. Every route that moves a boundary — the drag, the arrow keys, the Home
