@@ -1268,6 +1268,17 @@ describe('finding the 8 count in the Loop Finder', () => {
     expect(confirm()).toBeEnabled()
   })
 
+  /* #147. The minimum loop would push B past the end of the clip, and the clip
+     wins, as it does on the slider. */
+  it('keeps B inside the clip when the 8 count closes within the minimum loop of the end', () => {
+    const clip = aClipInTheFinder({ seconds: 26 })
+
+    pressAt(clip, 25.9)
+    pressAt(clip, 25.95)
+
+    expect(boundary('Loop end')).toHaveAttribute('aria-valuenow', '26')
+  })
+
   it('starts the count again when the number of 8 counts changes', () => {
     const clip = aClipInTheFinder()
     pressAt(clip, 2)

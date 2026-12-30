@@ -55,6 +55,30 @@ export const timeAt = ({
   readonly duration: number
 }) => ratioAt({ clientX, track }) * duration
 
+/* #147. BR-18 and the clip's bounds, for a loop made from two raw numbers: a
+   press, a sum, a boundary parked at the end. Every such loop comes through
+   here, so the rule cannot be kept on one route and dropped on another, as the
+   Loop Finder's own copy of it kept the floor and lost the clip (#121).
+
+   B gives way, because A is the press the dancer made. The clip's bounds are
+   applied last, and that ordering is the whole content of the
+   shorter-than-the-floor case: on a clip of 0.1 s the floor would push B out
+   past the end, and a clip you can see beats a rule about how long a loop
+   should be. */
+export const loopBetween = ({
+  a,
+  b,
+  duration,
+}: {
+  readonly a: number
+  readonly b: number
+  readonly duration: number
+}): Loop => {
+  const start = clamp(a, 0, duration)
+
+  return { a: start, b: clamp(Math.max(b, start + MIN_LOOP), 0, duration) }
+}
+
 /* The one place a boundary moves. The drag, the arrow keys and Home/End all come
    through here, so the floor and the clip's own bounds cannot be enforced on one
    route and forgotten on another.
