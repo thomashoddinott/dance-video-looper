@@ -1073,7 +1073,7 @@ function OpenedClip({
     setMarks(next)
 
     if (next.length === 1) {
-      putLoop({ a: at, b: playback.duration })
+      putLoop(loopBetween({ a: at, b: playback.duration, duration: playback.duration }))
       setNextPoint('b')
     } else if (next.length === over + 1) {
       putLoop(loopBetween({ a: one, b: at, duration: playback.duration }))
